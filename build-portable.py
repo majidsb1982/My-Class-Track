@@ -9,7 +9,7 @@ My-Class-Track — ساخت بسته قابل‌حمل (Portable ZIP).
     python build-portable.py
     python build-portable.py --out dist
 خروجی:
-    dist/My-Class-Track-v1.0.0-portable/My-Class-Track.zip
+    dist/My-Class-Track-v1.6.0-portable/My-Class-Track.zip
 """
 import argparse
 import os
@@ -18,7 +18,7 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.3.0"
+VERSION = "1.6.0"
 
 # همه چیزی که برای اجرا لازم است (نه سورس تست و نه ابزار ساخت).
 INCLUDE_FILES = [
@@ -50,14 +50,12 @@ cd /d "%~dp0"
 
 where py >nul 2>nul
 if %errorlevel%==0 (
-    start "" http://localhost:8777/
     py -3 run.py
     goto :eof
 )
 
 where python >nul 2>nul
 if %errorlevel%==0 (
-    start "" http://localhost:8777/
     python run.py
     goto :eof
 )
@@ -77,7 +75,6 @@ cd "$(dirname "$0")" || exit 1
 for cmd in python3 python; do
   if command -v "$cmd" >/dev/null 2>&1; then
     PORT=${PORT:-8777}
-    (sleep 1 && (xdg-open "http://localhost:$PORT/" || open "http://localhost:$PORT/")) >/dev/null 2>&1 &
     exec "$cmd" run.py --port "$PORT"
   fi
 done
