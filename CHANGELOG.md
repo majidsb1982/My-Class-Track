@@ -5,6 +5,36 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] — 2026-12-19
+
+### Fixed
+
+- **Stopped door timer resumed after reload.** Pressing «توقف تایمر» now clears the persisted target and fired alarms; reaching zero also stops the button and clears the stale target so a reload starts clean.
+- **Service-worker notifications on Android Chrome.** `notify()` uses `ServiceWorkerRegistration.showNotification()` when a worker is ready (the `new Notification()` constructor throws there) and the worker now focuses/opens the app on notification click.
+- **Voice recorder could discard the next clip.** `cancel()` while idle set a flag that `start()` never reset; both are fixed, and a failed `recorder.start()` releases the microphone.
+- **Store validation gaps.** Homework and payment dates are now checked against real Jalali month lengths (not just integer parts), old-birth impossible dates are dropped during migration, and malformed input objects return validation errors instead of throwing.
+- **Reminder date field used a Gregorian `<input type="date">`.** It now uses the same touch-friendly Jalali picker as every other date field.
+- **CSV member export wrote raw role keys** (`attendance`, `payment`) instead of Persian role labels; the share button in report panels is now removed by reference rather than by list index.
+- **Portable launcher raced the browser.** `شروع.bat` and `start.sh` opened the URL before `run.py` started serving; `run.py` now owns opening the browser after the server binds.
+- **Local test tools had hard-coded Windows paths.** `tools/smoke.mjs` and `tools/screenshot.mjs` now resolve Chrome and the browser module portably via `tools/browser.mjs` (`CHROME_PATH`, `MCT_BROWSER_MODULE`), with no machine-specific username or drive paths.
+- **Unified app version** to v1.6.0 across settings, service worker, portable build and single-file build; README file tree and quick-help text updated, duplicated project check row removed.
+- **Regression tests** in `tools/check-project.mjs` section 5b cover homework/payment date validation, malformed inputs and birth-date migration; syntax checks now cover every page module.
+
+### Added
+
+- **In-app update prompt.** `sw.js` already called `skipWaiting()`, so a new deploy activated silently and users could keep running an old build until every tab was closed. The service worker now watches for `updatefound`, calls `reg.update()` on each launch, and offers a one-tap reload when a newer build is ready.
+- **«همه حاضرند» bulk action in door mode.** At the door most members turn up, so one confirmed tap now records every still-pending member as present; individual cards can then be switched to late/absent.
+- **Duplicate phone warning.** `store.findPhoneOwner()` reports when a number is already assigned to another member, and the member form warns on blur without blocking the save.
+- **Countdown progress bar** on the home card, showing how much of the wait to the next class has elapsed.
+- **Shared `debounce()` helper** in `ui.js`, used by the member and homework search boxes.
+
+### Performance
+
+- **Fixed an interval leak on the home countdown.** The countdown interval was never cleared when the card was removed, so every visit to the home page left a timer running forever. Pages now receive an `mct:destroy` event before their DOM is cleared, and the countdown (plus the door screen) releases its timers and listeners on it.
+- **Countdown ticks every second near class start.** It was a fixed 30 s interval, so the final minutes looked frozen. It now runs at 1 s inside the last hour and 30 s further out, switching automatically at the one-hour mark.
+- **Door taps update one card instead of the whole list.** Recording a status rebuilt every card; it now re-renders only the tapped card and the top-bar counter.
+- **Memoised Jalali leap-year flags.** `jalaliMonthLength` called `jalCalLeap` (a break-table walk) on every query, including once per day cell when rendering a month grid and once per member when scanning birthdays.
+
 ## [1.5.0] — 2026-10-06
 
 ### Added
@@ -62,23 +92,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Regression coverage in `tools/check-project.mjs` now also exercises the analytics: two sessions built through the public API, then history ordering, attendance-rate maths (absent lowers the rate, late does not) and trend totals including the unrecorded count.
-
-## [Unreleased]
-
-### Added
-
-- **In-app update prompt.** `sw.js` already called `skipWaiting()`, so a new deploy activated silently and users could keep running an old build until every tab was closed. The service worker now watches for `updatefound`, calls `reg.update()` on each launch, and offers a one-tap reload when a newer build is ready.
-- **«همه حاضرند» bulk action in door mode.** At the door most members turn up, so one confirmed tap now records every still-pending member as present; individual cards can then be switched to late/absent.
-- **Duplicate phone warning.** `store.findPhoneOwner()` reports when a number is already assigned to another member, and the member form warns on blur without blocking the save.
-- **Countdown progress bar** on the home card, showing how much of the wait to the next class has elapsed.
-- **Shared `debounce()` helper** in `ui.js`, used by the member and homework search boxes.
-
-### Performance
-
-- **Fixed an interval leak on the home countdown.** The countdown interval was never cleared when the card was removed, so every visit to the home page left a timer running forever. Pages now receive an `mct:destroy` event before their DOM is cleared, and the countdown (plus the door screen) releases its timers and listeners on it.
-- **Countdown ticks every second near class start.** It was a fixed 30 s interval, so the final minutes looked frozen. It now runs at 1 s inside the last hour and 30 s further out, switching automatically at the one-hour mark.
-- **Door taps update one card instead of the whole list.** Recording a status rebuilt every card; it now re-renders only the tapped card and the top-bar counter.
-- **Memoised Jalali leap-year flags.** `jalaliMonthLength` called `jalCalLeap` (a break-table walk) on every query, including once per day cell when rendering a month grid and once per member when scanning birthdays.
 
 ## [1.1.0] — 2026-10-06
 

@@ -93,7 +93,7 @@ python run.py
 python build-portable.py
 ```
 
-سپس فایل `dist/My-Class-Track-v1.0.0-portable.zip` ساخته می‌شود. آن را از حالت فشرده خارج کنید و **شروع.bat** را دابل‌کلیک کنید. (در macOS/Linux فایل `start.sh` را اجرا کنید.)
+سپس فایل `dist/My-Class-Track-v1.6.0-portable.zip` ساخته می‌شود. آن را از حالت فشرده خارج کنید و **شروع.bat** را دابل‌کلیک کنید. (در macOS/Linux فایل `start.sh` را اجرا کنید.)
 
 > پیش‌نیاز هر دو روش: **Python 3** از [python.org](https://python.org) نصب شده باشد و گزینه *Add python.exe to PATH* تیک خورده باشد.
 
@@ -155,7 +155,10 @@ My-Class-Track/
 ├─ tools/
 │  ├─ check-project.mjs    بررسی ساختار، سینتکس، پیش‌کش و گردش داده
 │  ├─ check-html.mjs       بررسی تگ‌های PWA و manifest
+│  ├─ browser.mjs          یافتن Chrome و ماژول مرورگر برای ابزارهای محلی
 │  ├─ smoke.mjs            تست مرورگر واقعی با Chrome
+│  ├─ screenshot.mjs       گرفتن اسکرین‌شات از صفحات
+│  ├─ build-single-file.mjs ساخت نسخه تک‌فایلی HTML
 │  └─ build-icons.mjs      تولید آیکون‌های PNG بدون وابستگی
 ├─ .github/
 │  └─ workflows/
@@ -180,7 +183,6 @@ My-Class-Track/
       ├─ homework.js       تکالیف
       ├─ events.js         برنامه‌ها (سمینار، گردهمایی، جشن)
       ├─ members.js        اعضا، نقش‌ها، سابقه عضو
-      ├─ reminders.js      یادآورهای زمان و مکان
       └─ settings.js       تنظیمات و پشتیبان‌گیری
 ```
 
