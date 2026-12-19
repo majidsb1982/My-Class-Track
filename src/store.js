@@ -95,7 +95,7 @@ function migrate(input) {
     // Avatars are small data-URLs; drop anything that is not one so a corrupt
     // backup cannot smuggle a huge or non-image string into storage.
     avatar: isDataImage(m.avatar) ? m.avatar : '',
-    birth: m.birth && typeof m.birth === 'object' ? m.birth : null,
+    birth: sanitizeBirth(m.birth),
     roles: normalizeRoles(m.roles),
     note: typeof m.note === 'string' ? m.note : '',
     active: m.active !== false,
@@ -130,6 +130,23 @@ function migrate(input) {
 
   out.meta = { ...base.meta, ...(input.meta || {}) };
   return out;
+}
+
+/** Normalise a birth record from trusted old data, dropping impossible dates. */
+function sanitizeBirth(value) {
+  if (!value || typeof value !== 'object') return null;
+  const jy = Number(value.jy);
+  const jm = Number(value.jm);
+  const jd = Number(value.jd);
+  if (!isValidJalaliDate(jy, jm, jd)) return null;
+  return { jy, jm, jd };
+}
+
+/** True when jy/jm/jd describe a real Jalali date. */
+function isValidJalaliDate(jy, jm, jd) {
+  return Number.isInteger(jy) && Number.isInteger(jm) && Number.isInteger(jd)
+    && jy > 0 && jm >= 1 && jm <= 12 && jd >= 1
+    && jd <= jalaliMonthLength(jy, jm);
 }
 
 /** Is this value a small inline image data-URL we are willing to store? */
@@ -475,9 +492,8 @@ export function validateMember(input) {
   }
   if (input?.birth) {
     const { jy, jm, jd } = input.birth;
-    if (!Number.isInteger(jy) || !Number.isInteger(jm) || !Number.isInteger(jd)) {
-      errors.birth = 'تاریخ تولد معتبر نیست.';
-    } else if (jm < 1 || jm > 12 || jd < 1) {
+    if (!Number.isInteger(jy) || !Number.isInteger(jm) || !Number.isInteger(jd)
+      || jy < 1 || jm < 1 || jm > 12 || jd < 1) {
       errors.birth = 'تاریخ تولد معتبر نیست.';
     } else if (jd > jalaliMonthLength(jy, jm)) {
       errors.birth = 'این روز در ماه انتخابی وجود ندارد.';
@@ -532,21 +548,22 @@ export function findPhoneOwner(phone, exceptId = null) {
 export function saveScheduleEntry(entry) {
   load();
   const errors = {};
-  if (!Number.isInteger(entry.weekday) || entry.weekday < 0 || entry.weekday > 6) {
+  const input = entry || {};
+  if (!Number.isInteger(input.weekday) || input.weekday < 0 || input.weekday > 6) {
     errors.weekday = 'روز هفته را انتخاب کنید.';
   }
-  if (!isTime(entry.start)) errors.start = 'ساعت شروع معتبر نیست.';
-  if (!isTime(entry.end)) errors.end = 'ساعت پایان معتبر نیست.';
-  if (!errors.start && !errors.end && timeToMinutes(entry.end) <= timeToMinutes(entry.start)) {
+  if (!isTime(input.start)) errors.start = 'ساعت شروع معتبر نیست.';
+  if (!isTime(input.end)) errors.end = 'ساعت پایان معتبر نیست.';
+  if (!errors.start && !errors.end && timeToMinutes(input.end) <= timeToMinutes(input.start)) {
     errors.end = 'ساعت پایان باید بعد از شروع باشد.';
   }
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const item = {
-    id: entry.id || makeId('c'),
-    weekday: entry.weekday,
-    start: entry.start,
-    end: entry.end,
+    id: input.id || makeId('c'),
+    weekday: input.weekday,
+    start: input.start,
+    end: input.end,
   };
   const idx = data.classSchedule.findIndex((c) => c.id === item.id);
   if (idx === -1) data.classSchedule.push(item);
@@ -662,21 +679,21 @@ export function getUpcomingEvents(days = 30, from = new Date()) {
 export function saveEvent(input) {
   load();
   const errors = {};
+  const entry = input || {};
 
-  const title = String(input?.title || '').trim();
+  const title = String(entry.title || '').trim();
   if (!title) errors.title = 'عنوان برنامه را وارد کنید.';
   else if (title.length > 120) errors.title = 'عنوان بیش از حد طولانی است.';
 
-  if (!EVENT_TYPE_KEYS.includes(input?.type)) errors.type = 'نوع برنامه را انتخاب کنید.';
+  if (!EVENT_TYPE_KEYS.includes(entry.type)) errors.type = 'نوع برنامه را انتخاب کنید.';
 
-  const { jy, jm, jd } = input || {};
-  if (!Number.isInteger(jy) || !Number.isInteger(jm) || !Number.isInteger(jd)
-    || jm < 1 || jm > 12 || jd < 1 || jd > jalaliMonthLength(jy, jm)) {
+  const { jy, jm, jd } = entry;
+  if (!isValidJalaliDate(jy, jm, jd)) {
     errors.date = 'تاریخ برنامه معتبر نیست.';
   }
 
-  const start = String(input?.start || '').trim();
-  const end = String(input?.end || '').trim();
+  const start = String(entry.start || '').trim();
+  const end = String(entry.end || '').trim();
   if (start && !isTime(start)) errors.start = 'ساعت شروع معتبر نیست.';
   if (end && !isTime(end)) errors.end = 'ساعت پایان معتبر نیست.';
   if (!errors.start && !errors.end && start && end && timeToMinutes(end) <= timeToMinutes(start)) {
@@ -686,15 +703,15 @@ export function saveEvent(input) {
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const item = {
-    id: input.id || makeId('e'),
-    type: input.type,
+    id: entry.id || makeId('e'),
+    type: entry.type,
     title,
     jy, jm, jd,
     start: start || '',
     end: end || '',
-    place: String(input.place || '').trim(),
-    note: String(input.note || '').trim(),
-    createdAt: input.createdAt || new Date().toISOString(),
+    place: String(entry.place || '').trim(),
+    note: String(entry.note || '').trim(),
+    createdAt: entry.createdAt || new Date().toISOString(),
   };
   const idx = data.events.findIndex((e) => e.id === item.id);
   if (idx === -1) data.events.push(item);
@@ -886,32 +903,39 @@ export function getPayments(sessionId) {
 export function savePayment(input) {
   load();
   const errors = {};
-  if (!input.sessionId) errors.session = 'جلسه انتخاب نشده است.';
-  if (!input.memberId) errors.member = 'عضو انتخاب نشده است.';
+  const entry = input || {};
+  if (!entry.sessionId) errors.session = 'جلسه انتخاب نشده است.';
+  if (!entry.memberId) errors.member = 'عضو انتخاب نشده است.';
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const idx = data.payments.findIndex(
-    (p) => p.sessionId === input.sessionId && p.memberId === input.memberId,
+    (p) => p.sessionId === entry.sessionId && p.memberId === entry.memberId,
   );
 
-  if (!input.paid) {
+  if (!entry.paid) {
     // A cleared payment is removed so the row returns to "unpaid".
     if (idx !== -1) {
       data.payments.splice(idx, 1);
-      commit('payment:clear', { sessionId: input.sessionId, memberId: input.memberId });
+      commit('payment:clear', { sessionId: entry.sessionId, memberId: entry.memberId });
     }
     return { ok: true };
   }
 
-  const dateJy = input.dateJy && Number.isInteger(input.dateJy.jy)
-    ? { jy: input.dateJy.jy, jm: input.dateJy.jm, jd: input.dateJy.jd }
-    : null;
+  let dateJy = null;
+  if (entry.dateJy) {
+    const d = entry.dateJy;
+    if (!isValidJalaliDate(d.jy, d.jm, d.jd)) {
+      return { ok: false, errors: { date: 'تاریخ پرداخت معتبر نیست.' } };
+    }
+    dateJy = { jy: d.jy, jm: d.jm, jd: d.jd };
+  }
+
   const record = {
-    sessionId: input.sessionId,
-    memberId: input.memberId,
+    sessionId: entry.sessionId,
+    memberId: entry.memberId,
     paid: true,
     dateJy,
-    note: String(input.note || '').trim(),
+    note: String(entry.note || '').trim(),
   };
 
   if (idx === -1) data.payments.push(record);
@@ -932,17 +956,18 @@ export function getHomeworks() {
 export function saveHomework(input) {
   load();
   const errors = {};
-  const text = String(input.text || '').trim();
+  const entry = input || {};
+  const text = String(entry.text || '').trim();
   if (!text) errors.text = 'متن تکلیف را وارد کنید.';
   else if (text.length > 2000) errors.text = 'متن تکلیف بیش از حد طولانی است.';
-  if (!Number.isInteger(input.jy) || !Number.isInteger(input.jm) || !Number.isInteger(input.jd)) {
+  if (!isValidJalaliDate(entry.jy, entry.jm, entry.jd)) {
     errors.date = 'تاریخ تکلیف معتبر نیست.';
   }
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const item = {
-    id: input.id || makeId('h'),
-    jy: input.jy, jm: input.jm, jd: input.jd,
+    id: entry.id || makeId('h'),
+    jy: entry.jy, jm: entry.jm, jd: entry.jd,
     text,
   };
   const idx = data.homeworks.findIndex((h) => h.id === item.id);

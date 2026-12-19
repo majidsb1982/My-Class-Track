@@ -21,7 +21,6 @@ for (const f of [
   'src/pages/payment.js', 'src/pages/homework.js', 'src/pages/members.js',
   'src/pages/settings.js',
   'src/pages/events.js',
-  'src/prefs.js',
   'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   '.github/workflows/pages.yml',
@@ -34,7 +33,13 @@ for (const f of [
 }
 
 console.log('\n2. Module syntax');
-for (const f of ['src/jalali.js', 'src/store.js', 'src/ui.js', 'src/reports.js', 'src/timer.js', 'src/app.js', 'src/prefs.js', 'src/media.js', 'src/reminders.js']) {
+for (const f of [
+  'src/jalali.js', 'src/store.js', 'src/ui.js', 'src/reports.js', 'src/timer.js',
+  'src/app.js', 'src/prefs.js', 'src/media.js', 'src/reminders.js',
+  'src/pages/home.js', 'src/pages/attendance.js', 'src/pages/door.js',
+  'src/pages/payment.js', 'src/pages/homework.js', 'src/pages/members.js',
+  'src/pages/settings.js', 'src/pages/events.js',
+]) {
   try {
     execFileSync(process.execPath, ['--check', join(ROOT, f)], { stdio: 'pipe' });
     ok(`parses ${f}`);
@@ -67,6 +72,15 @@ const appModules = ['src/app.js', 'src/ui.js', 'src/jalali.js', 'src/store.js',
 for (const m of appModules) {
   if (entries.some((e) => e.replace(/^\.\//, '') === m)) ok(m);
   else bad(`${m} not precached`);
+}
+
+console.log('\n4b. Single-file build includes every module');
+const singleText = readFileSync(join(ROOT, 'tools/build-single-file.mjs'), 'utf8');
+const singleBlock = (singleText.match(/const MODULES = \[([\s\S]*?)\];/) || [])[1] || '';
+const singleMods = [...singleBlock.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+for (const m of appModules) {
+  if (singleMods.includes(m)) ok(`single-file ${m}`);
+  else bad(`single-file bundle missing ${m}`);
 }
 
 console.log('\n5. Jalali self-test');
@@ -293,6 +307,59 @@ try {
 
     if (!fresh.deleteEvent(edited.id)) throw new Error('event delete failed');
     if (fresh.getEvents().length !== 1) throw new Error('event not removed');
+
+    // Homework dates must exist in the Jalali month, not just be integers.
+    const hwBad = fresh.saveHomework({ text: 'x', jy: 1402, jm: 12, jd: 30 });
+    if (hwBad.ok) throw new Error('impossible homework date accepted');
+    if (!hwBad.errors.date) throw new Error('missing homework date error');
+    if (fresh.saveHomework({ text: '', jy: 1403, jm: 1, jd: 1 }).ok) {
+      throw new Error('empty homework accepted');
+    }
+    const hwOk = fresh.saveHomework({ text: 'تمرین هفته', jy: 1403, jm: 1, jd: 31 });
+    if (!hwOk.ok) throw new Error('valid homework rejected: ' + JSON.stringify(hwOk.errors));
+    const hws = fresh.getHomeworks();
+    if (hws.length !== 1 || hws[0].text !== 'تمرین هفته') throw new Error('homework not saved');
+
+    // Payment dates are validated too (impossible day/month).
+    const paySess = fresh.ensureSession(1404, 1, 8);
+    const payBad = fresh.savePayment({
+      sessionId: paySess.id, memberId: ok2.id, paid: true, dateJy: { jy: 1402, jm: 12, jd: 30 },
+    });
+    if (payBad.ok) throw new Error('impossible payment date accepted');
+    if (!payBad.errors.date) throw new Error('missing payment date error');
+    const payBadMonth = fresh.savePayment({
+      sessionId: paySess.id, memberId: ok2.id, paid: true, dateJy: { jy: 1404, jm: 13, jd: 1 },
+    });
+    if (payBadMonth.ok) throw new Error('invalid payment month accepted');
+    const payOk = fresh.savePayment({
+      sessionId: paySess.id, memberId: ok2.id, paid: true,
+      dateJy: { jy: 1404, jm: 1, jd: 31 }, note: 'فیش',
+    });
+    if (!payOk.ok) throw new Error('valid payment rejected: ' + JSON.stringify(payOk.errors));
+    if (fresh.getPayments(paySess.id).length !== 1) throw new Error('payment not saved');
+
+    // Missing input objects must fail validation, never throw.
+    if (fresh.savePayment(undefined).ok) throw new Error('empty payment accepted');
+    if (fresh.saveHomework(undefined).ok) throw new Error('empty homework accepted');
+    if (fresh.saveScheduleEntry(undefined).ok) throw new Error('empty schedule accepted');
+    if (fresh.saveEvent(undefined).ok) throw new Error('empty event accepted');
+
+    // Migration: a 31-day birth survives, impossible/junk birth dates are dropped.
+    localStorage.setItem('mct:data', JSON.stringify({
+      version: 2,
+      members: [
+        { id: 'b1', name: 'تولد ۳۱', phone: '', roles: [], birth: { jy: 1400, jm: 1, jd: 31 } },
+        { id: 'b2', name: 'تولد غلط', phone: '', roles: [], birth: { jy: 1402, jm: 12, jd: 30 } },
+        { id: 'b3', name: 'تولد نامعتبر', phone: '', roles: [], birth: { jy: 'x', jm: 1, jd: 1 } },
+      ],
+    }));
+    const fresh2 = await import('./src/store.js?migrate=birth');
+    fresh2.load();
+    const bm = fresh2.getMembers({ includeInactive: true });
+    if (bm.length !== 3) throw new Error('birth migration lost members');
+    if (bm.find((m) => m.id === 'b1')?.birth?.jd !== 31) throw new Error('valid birth lost in migration');
+    if (bm.find((m) => m.id === 'b2')?.birth !== null) throw new Error('impossible birth kept in migration');
+    if (bm.find((m) => m.id === 'b3')?.birth !== null) throw new Error('junk birth kept in migration');
 
     console.log('ok');
   `;
