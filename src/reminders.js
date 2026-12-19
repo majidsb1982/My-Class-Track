@@ -16,6 +16,7 @@ import {
   formModal,
   textField,
   textAreaField,
+  createJalaliDatePicker,
 } from "./ui.js";
 import {
   getReminders,
@@ -38,6 +39,7 @@ import {
   toGregorian,
   formatJalali,
   jalaliWeekdayName,
+  todayJalali,
   toPersianDigits,
 } from "./jalali.js";
 
@@ -239,24 +241,19 @@ function openReminderForm(reminder) {
     value: reminder?.note || "",
   });
 
-  // Date picker + time, kept as two plain inputs so it works on any phone.
-  const dateInput = el("input", { class: "input", type: "date" });
+  // Jalali date picker + time input, matching every other date field in the app.
+  const initialWhen = reminder ? new Date(reminder.at) : defaultWhen();
+  const initialDate = toJalaliSafe(initialWhen) || todayJalali();
+  const datePicker = createJalaliDatePicker({
+    value: initialDate,
+    placeholder: "انتخاب تاریخ",
+    allowClear: false,
+  });
   const timeInput = el("input", {
     class: "input",
     type: "time",
-    value: "18:00",
+    value: timeText(initialWhen),
   });
-
-  if (reminder) {
-    const d = new Date(reminder.at);
-    dateInput.value = isoDate(d);
-    timeInput.value = timeText(d);
-  } else {
-    // Default to the next class day if one is configured, else tomorrow.
-    const base = defaultWhen();
-    dateInput.value = isoDate(base);
-    timeInput.value = timeText(base);
-  }
 
   const dateErr = el("span", { class: "field__error", role: "alert" });
   dateErr.hidden = true;
@@ -264,8 +261,8 @@ function openReminderForm(reminder) {
   const body = el("div", {}, [
     titleField.root,
     el("div", { class: "field" }, [
-      el("label", { class: "field__label" }, "تاریخ"),
-      dateInput,
+      el("span", { class: "field__label" }, "تاریخ"),
+      datePicker.root,
     ]),
     el("div", { class: "field" }, [
       el("label", { class: "field__label" }, "ساعت"),
@@ -282,9 +279,15 @@ function openReminderForm(reminder) {
     submitLabel: isEdit ? "ذخیره" : "ساخت یادآور",
     onSubmit: () => {
       dateErr.hidden = true;
-      const when = combine(dateInput.value, timeInput.value);
+      const date = datePicker.getValue();
+      if (!date) {
+        dateErr.textContent = "تاریخ را انتخاب کنید.";
+        dateErr.hidden = false;
+        return { at: "invalid" };
+      }
+      const when = combineJalaliTime(date, timeInput.value);
       if (!when) {
-        dateErr.textContent = "تاریخ و ساعت را کامل وارد کنید.";
+        dateErr.textContent = "ساعت را کامل وارد کنید.";
         dateErr.hidden = false;
         return { at: "invalid" };
       }
@@ -410,23 +413,25 @@ function rerenderIfVisible() {
     rerender();
 }
 
-/** yyyy-mm-dd in local time (not UTC — `toISOString` would shift the day). */
-function isoDate(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 /** HH:MM in local time. */
 function timeText(d) {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-function combine(dateStr, timeStr) {
-  if (!dateStr || !timeStr) return null;
-  const [y, m, d] = dateStr.split("-").map(Number);
+/** Combine a Jalali date and a HH:MM string into a local Gregorian Date. */
+function combineJalaliTime(date, timeStr) {
+  if (!date || !timeStr) return null;
   const [hh, mm] = timeStr.split(":").map(Number);
-  if (![y, m, d, hh, mm].every(Number.isInteger)) return null;
-  const out = new Date(y, m - 1, d, hh, mm, 0, 0);
-  return Number.isNaN(out.getTime()) ? null : out;
+  if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+    return null;
+  }
+  try {
+    const out = toGregorian(date.jy, date.jm, date.jd);
+    out.setHours(hh, mm, 0, 0);
+    return Number.isNaN(out.getTime()) ? null : out;
+  } catch {
+    return null;
+  }
 }
 
 /**
