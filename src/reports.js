@@ -1,9 +1,11 @@
 /* Reports and exports. All output derives from a single session snapshot. */
-import { getSession, getMembers, getData, ATTENDANCE_STATUS } from './store.js';
+import { getSession, getMembers, getData, ATTENDANCE_STATUS, ROLES } from './store.js';
 import { formatJalali, jalaliWeekdayName, toPersianDigits } from './jalali.js';
 import { el, toast, icon, formModal } from './ui.js';
 
-const sessionName = (s) => `${jalaliWeekdayName(s.jy, s.jm, s.jd)} ${formatJalali(s.jy, s.jm, s.jd)}`;const membersFor = (s) => {
+const sessionName = (s) => `${jalaliWeekdayName(s.jy, s.jm, s.jd)} ${formatJalali(s.jy, s.jm, s.jd)}`;
+
+const membersFor = (s) => {
   const all = getMembers({ includeInactive: true });
   const ids = new Set([...Object.keys(s.slots?.[1] || {}), ...Object.keys(s.slots?.[2] || {})]);
   return all.filter((m) => m.active !== false || ids.has(m.id));
@@ -64,7 +66,8 @@ export function membersCsv() {
     ['نام', 'شماره تماس', 'تولد شمسی', 'نقش‌ها', 'یادداشت', 'وضعیت'],
     ...getMembers({ includeInactive: true }).map((m) => [
       m.name, m.phone, m.birth ? formatJalali(m.birth.jy, m.birth.jm, m.birth.jd) : '',
-      (m.roles || []).join('، '), m.note, m.active === false ? 'آرشیوشده' : 'فعال',
+      (m.roles || []).map((key) => ROLES[key]?.label || key).join('، '),
+      m.note, m.active === false ? 'آرشیوشده' : 'فعال',
     ]),
   ]);
 }
@@ -152,17 +155,18 @@ export function reportPanel(sessionId, kind = 'attendance', slot = 1) {
   const panel = el('section', { class: 'card report-panel' }, [
     el('h3', { class: 'card__title' }, title), body,
   ]);
+  const shareBtn = el('button', {
+    type: 'button', class: 'btn btn--secondary',
+    onclick: async () => {
+      if (!navigator.share) return;
+      try { await navigator.share({ text }); } catch (err) {
+        if (err.name !== 'AbortError') toast('اشتراک‌گذاری انجام نشد.', 'error');
+      }
+    },
+  }, [icon('phone'), 'اشتراک‌گذاری']);
   const actions = el('div', { class: 'btn-row no-print' }, [
     el('button', { type: 'button', class: 'btn btn--primary', onclick: () => copyText(text, 'متن کپی شد. می‌توانید در واتساپ بفرستید.', 'کپی ممکن نشد؛ متن را از کادر گزارش انتخاب کنید.') }, 'کپی متن'),
-    el('button', {
-      type: 'button', class: 'btn btn--secondary',
-      onclick: async () => {
-        if (!navigator.share) return;
-        try { await navigator.share({ text }); } catch (err) {
-          if (err.name !== 'AbortError') toast('اشتراک‌گذاری انجام نشد.', 'error');
-        }
-      },
-    }, [icon('phone'), 'اشتراک‌گذاری']),
+    shareBtn,
     el('button', {
       type: 'button', class: 'btn btn--secondary',
       onclick: () => downloadCsv(fileStamp(session, kind === 'attendance' ? `-nobat${slot}` : '-shahrie'),
@@ -170,7 +174,7 @@ export function reportPanel(sessionId, kind = 'attendance', slot = 1) {
     }, 'دریافت CSV'),
     el('button', { type: 'button', class: 'btn btn--ghost', onclick: () => window.print() }, 'چاپ / PDF'),
   ]);
-  if (!navigator.share) actions.querySelectorAll('button')[1].remove();
+  if (!navigator.share) shareBtn.remove();
   panel.append(actions);
   return panel;
 }
