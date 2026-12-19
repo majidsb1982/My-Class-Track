@@ -4,7 +4,7 @@
    Phase 2: Jalali calendar wired in (self-test + demo).
    ============================================================ */
 
-import { el, clear, icon, hydrateStaticIcons, toast, confirmDialog, emptyState, pageHead } from './ui.js';
+import { el, clear, icon, hydrateStaticIcons, toast, confirmDialog } from './ui.js';
 import { runSelfTest } from './jalali.js';
 import { load as loadStore, subscribe as subscribeStore } from './store.js';
 import {
@@ -34,11 +34,7 @@ const ROUTES = [
 
 const DEFAULT_ROUTE = 'home';
 
-/* Per-route empty-state fallback for any page without an implementation yet. */
-const PLACEHOLDERS = {};
-
-/* Routes that have a real implementation (phase 3+). Each page receives the
-   container and a small context object (navigate + route options). */
+/* Each page receives the container and a small context object (navigate + route options). */
 const PAGES = {
   home: (container, ctx) => renderHome(container, ctx),
   members: (container) => renderMembers(container),
@@ -108,20 +104,6 @@ function currentRouteFromHash() {
 
 /* ---------- Rendering ---------- */
 
-function renderPlaceholder(main, route) {
-  const cfg = PLACEHOLDERS[route.id] || {};
-  main.append(pageHead(route.title, route.subtitle));
-  main.append(emptyState({
-    icon: cfg.icon,
-    title: cfg.title,
-    text: cfg.text,
-    actionLabel: cfg.actionLabel,
-    onAction: cfg.actionRoute
-      ? () => navigate(cfg.actionRoute)
-      : () => toast('این بخش در فاز بعدی تکمیل می‌شود.', 'info'),
-  }));
-}
-
 function renderRoute(routeId, { keepOptions = false } = {}) {
   const main = document.getElementById('main-content');
   if (!main) return;
@@ -134,24 +116,15 @@ function renderRoute(routeId, { keepOptions = false } = {}) {
   const page = main.firstElementChild;
 
   const renderPage = PAGES[route.id];
-  if (renderPage) {
-    renderPage(page, { navigate, ...routeOptions });
-    if (!keepOptions) routeOptions = {};
-  } else {
-    // Render into a wrapper for the page-enter animation
-    const holder = document.createDocumentFragment();
-    const temp = el('div', {}, []);
-    renderPlaceholder(temp, route);
-    while (temp.firstChild) holder.append(temp.firstChild);
-    page.append(holder);
-  }
+  if (renderPage) renderPage(page, { navigate, ...routeOptions });
+  if (!keepOptions) routeOptions = {};
 
   setActiveNav(route.id);
   document.title = `${route.title} — My-Class-Track`;
   const status = document.getElementById('route-status');
   if (status) status.textContent = `صفحه ${route.title} باز شد`;
   main.focus({ preventScroll: true });
-  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  window.scrollTo(0, 0);
 }
 
 let routeOptions = {};
@@ -173,7 +146,7 @@ function navigate(routeId, options) {
 function showQuickHelp() {
   confirmDialog({
     title: 'راهنمای سریع',
-    text: 'این برنامه برای پیگیری حضور، شهریه و تکالیف یک کلاس گروه‌درمانی هفتگی ساخته شده است. از نوار پایین بین بخش‌ها جابه‌جا شوید. این نسخه در حال ساخت است و بخش‌ها به‌تدریج کامل می‌شوند.',
+    text: 'این برنامه برای پیگیری حضور، شهریه و تکالیف یک کلاس گروه‌درمانی هفتگی ساخته شده است. از نوار پایین بین بخش‌ها جابه‌جا شوید. برای شروع، اعضا و ساعت کلاس هفتگی را در تنظیمات وارد کنید.',
     confirmText: 'متوجه شدم',
     cancelText: 'بستن',
   });
