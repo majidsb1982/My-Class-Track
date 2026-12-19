@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Stopped door timer resumed after reload.** Pressing «توقف تایمر» now clears the persisted target and fired alarms; reaching zero also stops the button and clears the stale target so a reload starts clean.
+- **Leaving the timer left it running.** The timer's interval, visibility listener and pending alarm-overlay auto-dismiss timeout survived the back button; `destroy()` now clears all of them (and any open reminder overlay). The smoke test covers the 15-minute catch-up alarm, reload persistence, stop and teardown.
 - **Service-worker notifications on Android Chrome.** `notify()` uses `ServiceWorkerRegistration.showNotification()` when a worker is ready (the `new Notification()` constructor throws there) and the worker now focuses/opens the app on notification click.
 - **Voice recorder could discard the next clip.** `cancel()` while idle set a flag that `start()` never reset; both are fixed, and a failed `recorder.start()` releases the microphone.
 - **Store validation gaps.** Homework and payment dates are now checked against real Jalali month lengths (not just integer parts), old-birth impossible dates are dropped during migration, and malformed input objects return validation errors instead of throwing.
