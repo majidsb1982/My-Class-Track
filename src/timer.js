@@ -131,10 +131,24 @@ export async function requestNotificationPermission() {
 
 export function notify(title, body) {
   if (!notificationsSupported() || Notification.permission !== 'granted') return;
+  const options = { body, tag: 'mct-timer', renotify: true };
+  // Chrome on Android rejects `new Notification()` and requires the service
+  // worker registration to show it; fall back to the constructor elsewhere.
+  const fallback = () => {
+    try {
+      // eslint-disable-next-line no-new
+      new Notification(title, options);
+    } catch { /* notifications unavailable in this context */ }
+  };
   try {
-    // eslint-disable-next-line no-new
-    new Notification(title, { body, tag: 'mct-timer', renotify: true });
-  } catch { /* some browsers require a service worker for this */ }
+    if (navigator.serviceWorker?.ready) {
+      navigator.serviceWorker.ready
+        .then((reg) => reg.showNotification(title, options))
+        .catch(fallback);
+      return;
+    }
+  } catch { /* ignore and use the constructor */ }
+  fallback();
 }
 
 /* ---------- Formatting ---------- */
@@ -284,6 +298,9 @@ export function renderTimer(options = {}) {
         // is never announced twice with two different chime lengths.
         fireAlarm(0);
       }
+      running = false;
+      setStartButton(false);
+      saveTarget(null);
       stopTicking();
       return;
     }
@@ -346,10 +363,17 @@ export function renderTimer(options = {}) {
 
   function toggleTimer() {
     if (running) {
+      // Stopping must clear the persisted target: otherwise a reload resumes a
+      // timer the user deliberately stopped (and reloads fired alarms).
       running = false;
       stopTicking();
+      saveTarget(null);
+      target = null;
+      firedAlarms = new Set();
+      saveFired(firedAlarms);
       statusEl.textContent = 'متوقف شد';
       setStartButton(false);
+      renderTargetLabel();
       return;
     }
 
@@ -420,6 +444,9 @@ export function renderTimer(options = {}) {
     renderTargetLabel();
     startTicking();
   } else {
+    // Drop a stale target left over from a finished timer so a reload starts
+    // clean instead of keeping a dead timestamp in storage.
+    if (target) saveTarget(null);
     target = null;
     timeEl.textContent = formatCountdown(0);
     renderTargetLabel();
