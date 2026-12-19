@@ -193,6 +193,7 @@ export function createRecorder({
 
   /** Stop without delivering a clip (user navigated away, pressed cancel). */
   function cancel() {
+    if (!recorder) return;
     cancelled = true;
     stop();
   }
@@ -201,6 +202,7 @@ export function createRecorder({
     if (recorder) return { ok: true };
     if (!canRecord())
       return { ok: false, error: "ضبط صدا در این مرورگر پشتیبانی نمی‌شود." };
+    cancelled = false;
 
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -248,7 +250,12 @@ export function createRecorder({
     });
 
     startedAt = Date.now();
-    recorder.start();
+    try {
+      recorder.start();
+    } catch {
+      release();
+      return { ok: false, error: "شروع ضبط ممکن نشد." };
+    }
     onTick(0);
     tickId = setInterval(() => onTick(Date.now() - startedAt), 200);
     autoStopId = setTimeout(() => stop(), maxMs);
