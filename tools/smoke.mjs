@@ -1,19 +1,21 @@
 /* Browser smoke test for the audit fixes.
    Serves the project over HTTP (service workers need a real origin) and drives
    the real UI with Chrome. Run: node tools/smoke.mjs */
-import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { findChrome, loadChromium } from "./browser.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const require = createRequire(
-  "C:\\Users\\Pishgam-lift\\.vscode\\extensions\\danielsanmedium.dscodegpt-3.24.76\\standalone\\",
-);
-const mod = require("patchright");
-const chromium = mod.chromium ?? mod.default?.chromium;
+const chromium = loadChromium();
+const chromePath = findChrome();
+if (!chromePath) {
+  console.error("Chrome was not found. Set CHROME_PATH to your Chrome executable.");
+  process.exit(1);
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -46,10 +48,10 @@ const BASE = `http://127.0.0.1:${PORT}/`;
 
 const DEBUG_PORT = 9371;
 const chrome = spawn(
-  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  chromePath,
   [
     `--remote-debugging-port=${DEBUG_PORT}`,
-    `--user-data-dir=${process.env.TEMP}\\mct-smoke`,
+    `--user-data-dir=${join(tmpdir(), `mct-smoke-${process.pid}`)}`,
     "--headless=new",
     "--no-sandbox",
     "--no-first-run",

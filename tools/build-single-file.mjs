@@ -15,15 +15,18 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(ROOT, 'dist');
-const VERSION = '1.0.0';
+const VERSION = '1.6.0';
 
 /** Entry last: everything it needs must already be registered. */
 const MODULES = [
   'src/jalali.js',
   'src/store.js',
+  'src/prefs.js',
   'src/ui.js',
   'src/reports.js',
   'src/timer.js',
+  'src/media.js',
+  'src/reminders.js',
   'src/pages/members.js',
   'src/pages/settings.js',
   'src/pages/door.js',
@@ -31,6 +34,7 @@ const MODULES = [
   'src/pages/payment.js',
   'src/pages/homework.js',
   'src/pages/home.js',
+  'src/pages/events.js',
   'src/app.js',
 ];
 
@@ -50,10 +54,11 @@ function transform(source, id) {
       deps.push(spec);
       const names = clause
         .replace(/[{}]/g, ' ')
-        .replace(/\*\s+as\s+\w+/g, '')      // drop /* … */ namespace imports
         .split(',')
         .map((s) => s.trim())
-        .filter(Boolean);
+        .filter(Boolean)
+        // Destructuring uses `local: exported`, not `local as exported`.
+        .map((s) => s.replace(/\s+as\s+/, ': '));
       if (!names.length) return `__req(${JSON.stringify(spec)});`;
       return `const { ${names.join(', ')} } = __req(${JSON.stringify(spec)});`;
     },
@@ -68,27 +73,30 @@ function transform(source, id) {
   // 3. export default { … } / export default function / export default expr
   out = out.replace(/export\s+default\s+/g, '__exports.default = ');
 
-  // 4. export function / export async function / export const / export let
+  // 4. export function / export async function / export const / let / class:
+  //    keep the declaration intact and assign the export after the module body.
+  const named = [];
   out = out.replace(
-    /export\s+(async\s+function|function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g,
+    /^export\s+(async\s+function|function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm,
     (_m, kind, name) => {
-      // Declare it, then expose it. Kept as a statement (not a const) so
-      // hoisting still matches the original semantics.
-      return `${kind} ${name}; __exports.${name} = ${name};`;
+      named.push({ local: name, exported: name });
+      return `${kind} ${name}`;
     },
   );
 
-  // 5. `export { a, b };` — rare, but handle it.
-  out = out.replace(/export\s*\{([^}]*)\}\s*;?/g, (_m, names) => {
-    const list = names.split(',').map((s) => s.trim()).filter(Boolean);
-    return list.map((n) => {
-      const [local, exported] = n.split(/\s+as\s+/).map((s) => s.trim());
-      return `__exports.${exported || local} = ${local};`;
-    }).join(' ');
+  // 5. `export { a, b as c };` — record the re-exports.
+  out = out.replace(/^export\s*\{([^}]*)\}\s*;?/gm, (_m, names) => {
+    names.split(',').map((s) => s.trim()).filter(Boolean).forEach((item) => {
+      const [local, exported] = item.split(/\s+as\s+/).map((s) => s.trim());
+      named.push({ local, exported: exported || local });
+    });
+    return '';
   });
 
-  // 6. Any leftover `export ` is a syntax error in a classic script.
-  out = out.replace(/^\s*export\s+/gm, '');
+  // 6. Assign every named export at the very end, once the declarations exist.
+  if (named.length) {
+    out += `\n${named.map((e) => `__exports[${JSON.stringify(e.exported)}] = ${e.local};`).join('\n')}\n`;
+  }
 
   return { code: out, deps };
 }
