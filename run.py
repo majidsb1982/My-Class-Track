@@ -73,8 +73,8 @@ def main() -> None:
     print(f"  پوشه فایل‌ها : {ROOT}")
     print("  برای توقف   : در همین پنجره Ctrl+C بزنید")
     print()
-    print("  (اگر آدرس را در گوشی باز کنید، ابتدا باید همین را در تنظیمات")
-    print("   به‌عنوان کلاس هفتگی وارد کنید.)")
+    print("  (برای استفاده در گوشی، برنامه را با --host 0.0.0.0 اجرا")
+    print("   کنید یا نسخه GitHub Pages را روی گوشی باز کنید.)")
     print()
 
     socketserver.TCPServer.allow_reuse_address = True
