@@ -482,6 +482,109 @@ check('old birth year is saved', storedBirth?.jy === 1335, JSON.stringify(stored
 
 check("no console errors after calendar fix", errors.length === 0, errors.slice(0, 3).join(" | "));
 
+// 11. Timer: firing, reload persistence and clean teardown when leaving.
+await page.evaluate(() => {
+  localStorage.removeItem("mct:data");
+  localStorage.removeItem("mct:timer-target");
+  localStorage.removeItem("mct:timer-fired");
+});
+const schedule = await page.evaluate(() => {
+  const start = new Date(Date.now() + 14 * 60000);
+  const weekday = (start.getDay() + 1) % 7;
+  const pad = (n) => String(n).padStart(2, "0");
+  const startStr = `${pad(start.getHours())}:${pad(start.getMinutes())}`;
+  localStorage.setItem("mct:data", JSON.stringify({
+    version: 3, sessions: [], payments: [], homeworks: [], periods: [], reminders: [],
+    events: [], meta: {},
+    classSchedule: [{ id: "c1", weekday, start: startStr, end: startStr }],
+    members: [
+      { id: "m1", name: "الف", phone: "09120000001", roles: [], birth: null, note: "", active: true },
+    ],
+  }));
+  return { weekday, startStr };
+});
+await page.goto(BASE, { waitUntil: "domcontentloaded" });
+await page.waitForSelector(".nav-link", { timeout: 15000 });
+await page.click('.nav-link[data-route="attendance"]');
+await page.waitForSelector(".attend-card", { timeout: 5000 });
+await page.evaluate(() =>
+  [...document.querySelectorAll("button")]
+    .find((b) => b.textContent.includes("تایمر پشت در"))
+    .click(),
+);
+await page.waitForSelector(".timer-screen", { timeout: 5000 });
+await page.evaluate(() =>
+  [...document.querySelectorAll(".timer-screen button")]
+    .find((b) => b.textContent.includes("شروع تایمر"))
+    .click(),
+);
+await page.waitForSelector(".alarm-overlay", { timeout: 5000 });
+const alarmText = await page.locator(".alarm-overlay__message").innerText();
+check(
+  "catch-up alarm shows the 15-minute message",
+  alarmText.includes("۱۵ دقیقه مانده"),
+  alarmText,
+);
+const targetSaved = await page.evaluate(() => localStorage.getItem("mct:timer-target"));
+check("timer target is persisted", !!targetSaved, targetSaved || "(none)");
+
+await page.evaluate(() =>
+  [...document.querySelectorAll(".alarm-overlay button")]
+    .find((b) => b.textContent.includes("متوجه شدم"))
+    .click(),
+);
+check("alarm overlay dismisses", (await page.locator(".alarm-overlay").count()) === 0);
+
+// Reloading must keep the running timer without replaying the fired alarm.
+await page.goto(BASE, { waitUntil: "domcontentloaded" });
+await page.waitForSelector(".nav-link", { timeout: 15000 });
+await page.click('.nav-link[data-route="attendance"]');
+await page.waitForSelector(".attend-card", { timeout: 5000 });
+await page.evaluate(() =>
+  [...document.querySelectorAll("button")]
+    .find((b) => b.textContent.includes("تایمر پشت در"))
+    .click(),
+);
+await page.waitForSelector(".timer-screen", { timeout: 5000 });
+const timerStatus = await page.locator(".timer__status").innerText();
+const startLabel = await page.locator(".timer__controls .btn--primary").innerText();
+const replayed = await page.locator(".alarm-overlay").count();
+check(
+  "timer resumes after reload without replaying the alarm",
+  timerStatus.includes("در حال شمارش") && startLabel.includes("توقف") && replayed === 0,
+  `${timerStatus} / "${startLabel.trim()}" / overlays=${replayed}`,
+);
+
+await page.evaluate(() =>
+  [...document.querySelectorAll(".timer__controls button")]
+    .find((b) => b.textContent.includes("توقف تایمر"))
+    .click(),
+);
+await wait(200);
+const afterStop = await page.evaluate(() => ({
+  target: localStorage.getItem("mct:timer-target"),
+  status: document.querySelector(".timer__status")?.textContent || "",
+}));
+check(
+  "stopping the timer clears the persisted target",
+  afterStop.target === null && afterStop.status.includes("متوقف شد"),
+  JSON.stringify(afterStop),
+);
+
+await page.click(".timer__back");
+await wait(300);
+const afterBack = await page.evaluate(() => ({
+  timer: document.querySelectorAll(".timer-screen").length,
+  overlay: document.querySelectorAll(".alarm-overlay").length,
+  route: location.hash,
+}));
+check(
+  "leaving the timer removes the screen and any overlay",
+  afterBack.timer === 0 && afterBack.overlay === 0 && afterBack.route === "#/attendance",
+  JSON.stringify(afterBack),
+);
+check("no console errors after timer checks", errors.length === 0, errors.slice(0, 3).join(" | "));
+
 const failed = results.filter((r) => !r.pass);
 console.log(
   `\n${failed.length === 0 ? "ALL SMOKE CHECKS PASSED" : `${failed.length} SMOKE CHECK(S) FAILED`}\n`,

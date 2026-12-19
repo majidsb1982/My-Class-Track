@@ -247,10 +247,13 @@ export function renderTimer(options = {}) {
 
   /* --- Alarm overlay --- */
 
+  let alarmTimeoutId = null;
+
   function showAlarm(minutes) {
     // Only one reminder is on screen at a time: a new one replaces the old,
     // otherwise stacked overlays hide the message that is actually current.
     document.querySelector('.alarm-overlay')?.remove();
+    if (alarmTimeoutId) clearTimeout(alarmTimeoutId);
     const overlay = el('div', {
       class: 'alarm-overlay', role: 'alertdialog', 'aria-modal': 'true',
     }, [
@@ -267,7 +270,7 @@ export function renderTimer(options = {}) {
     ]);
     document.body.append(overlay);
     // Auto-dismiss so a forgotten overlay never blocks the screen forever.
-    setTimeout(() => overlay.remove(), 60000);
+    alarmTimeoutId = setTimeout(() => { overlay.remove(); alarmTimeoutId = null; }, 60000);
   }
 
   function fireAlarm(minutes) {
@@ -459,6 +462,8 @@ export function renderTimer(options = {}) {
   return {
     destroy: () => {
       stopTicking();
+      if (alarmTimeoutId) { clearTimeout(alarmTimeoutId); alarmTimeoutId = null; }
+      document.querySelector('.alarm-overlay')?.remove();
       document.removeEventListener('visibilitychange', onVisible);
     },
   };

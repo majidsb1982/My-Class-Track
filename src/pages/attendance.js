@@ -533,7 +533,8 @@ function openDoorMode(container, date, options) {
 /* ---------- Timer ---------- */
 
 function openTimer(container, options) {
-  renderTimer({
+  let timer = null;
+  timer = renderTimer({
     getStartTime: () => {
       const next = getNextClass();
       if (!next) return null;
@@ -544,6 +545,7 @@ function openTimer(container, options) {
       return g;
     },
     onBack: () => {
+      timer?.destroy();
       document.querySelector('.timer-screen')?.remove();
       const main = document.getElementById('main-content');
       if (main) rerender(main, options?.date || defaultSessionDate(), options);
