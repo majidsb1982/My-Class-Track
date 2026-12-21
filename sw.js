@@ -4,7 +4,7 @@
    for the page shell. Cleans old caches on activate.
    ============================================================ */
 
-const VERSION = 'v1.6.0';
+const VERSION = 'v1.6.1';
 const CACHE = `mct-cache-${VERSION}`;
 
 const PRECACHE = [

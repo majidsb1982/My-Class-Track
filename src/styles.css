@@ -250,6 +250,20 @@ a:hover { text-decoration: underline; }
   white-space: nowrap;
 }
 
+/* Mixed-script user text stays isolated from surrounding Persian UI copy. */
+bdi,
+[dir="auto"] {
+  unicode-bidi: isolate;
+}
+
+/* Phone, time, and numeric-entry controls read in their natural LTR order. */
+input[type="tel"],
+input[type="time"],
+input[inputmode="numeric"] {
+  direction: ltr;
+  text-align: start;
+}
+
 .app-main {
   flex: 1;
   width: 100%;
@@ -501,6 +515,12 @@ a:hover { text-decoration: underline; }
 .icon-btn--danger { color: var(--color-danger); }
 .icon-btn--danger:hover { background: var(--color-danger-soft); }
 .list-item--muted { opacity: 0.65; }
+
+@media (max-width: 480px) {
+  /* Keep member details full-width; four touch targets must not crowd the text. */
+  .list-item--member { flex-wrap: wrap; }
+  .list-item--member .list-item__body--avatar { flex-basis: 100%; }
+}
 
 /* ---------- Archive disclosure ---------- */
 .archive-box {
@@ -1050,7 +1070,6 @@ a:hover { text-decoration: underline; }
 .timer__time {
   font-size: clamp(3rem, 18vw, 6rem);
   font-weight: 800;
-  letter-spacing: 2px;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
   color: var(--color-primary);

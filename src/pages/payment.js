@@ -168,7 +168,7 @@ function renderPaymentRow(member, record, session, date, urgent, options) {
 function openPaymentForm(member, session, date, options) {
   const existing = getPayments(session.id).find((p) => p.memberId === member.id);
   const noteInput = el('input', {
-    class: 'input', type: 'text',
+    class: 'input', type: 'text', dir: 'auto',
     value: existing?.note || '',
     placeholder: 'مثلاً عکس فیش در واتساپ',
     'aria-label': 'یادداشت فیش',

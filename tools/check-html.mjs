@@ -18,16 +18,32 @@ const passes = [];
 /** Assert that `pattern` matches `text`, otherwise record a failure. */
 function expect(name, text, pattern) {
   const ok =
-    pattern instanceof RegExp ? pattern.test(text) : text.includes(pattern);
+    typeof pattern === "boolean"
+      ? pattern
+      : pattern instanceof RegExp
+        ? pattern.test(text)
+        : text.includes(pattern);
   if (ok) passes.push(name);
   else failures.push(name);
 }
 
 let html;
 let manifestRaw;
+let styles;
+let ui;
+let reports;
+let homework;
+let offlineHtml;
+let portableBuilder;
 try {
   html = readFileSync(resolve(ROOT, "index.html"), "utf8");
   manifestRaw = readFileSync(resolve(ROOT, "manifest.webmanifest"), "utf8");
+  styles = readFileSync(resolve(ROOT, "src/styles.css"), "utf8");
+  ui = readFileSync(resolve(ROOT, "src/ui.js"), "utf8");
+  reports = readFileSync(resolve(ROOT, "src/reports.js"), "utf8");
+  homework = readFileSync(resolve(ROOT, "src/pages/homework.js"), "utf8");
+  offlineHtml = readFileSync(resolve(ROOT, "offline.html"), "utf8");
+  portableBuilder = readFileSync(resolve(ROOT, "tools/build-single-file.mjs"), "utf8");
 } catch (err) {
   console.error("✖ فایل‌های پروژه خوانده نشد:", err.message);
   process.exit(1);
@@ -36,6 +52,10 @@ try {
 /* ---------- index.html head ---------- */
 expect('html lang="fa"', html, /<html[^>]*\blang="fa"/);
 expect('html dir="rtl"', html, /<html[^>]*\bdir="rtl"/);
+expect("static English brand text is isolated", html,
+  /<span class="app-title__mark"[^>]*><bdi dir="ltr">MCT<\/bdi><\/span>[\s\S]*?<h1 class="app-title__text"><bdi dir="ltr">My-Class-Track<\/bdi><\/h1>/);
+expect('offline html lang="fa" dir="rtl"', offlineHtml, /<html lang="fa" dir="rtl">/);
+expect('portable html lang="fa" dir="rtl"', portableBuilder, /<html lang="fa" dir="rtl">/);
 expect("charset UTF-8", html, /<meta\s+charset="UTF-8"/i);
 expect("viewport meta", html, /<meta[^>]*name="viewport"/);
 expect(
@@ -59,8 +79,33 @@ expect(
 );
 expect("noscript warning", html, /<noscript>/);
 expect("skip link", html, /class="skip-link"/);
-expect("no aria-live on main", html, !/<main[^>]*aria-live/);
+expect("no aria-live on main", html, !/<main[^>]*aria-live/.test(html));
 expect("route-status live region", html, /id="route-status"[^>]*role="status"/);
+
+/* ---------- RTL and mixed-direction behavior ---------- */
+expect("mixed Latin/numeric text is wrapped in bdi auto", ui,
+  /if \(\/\[A-Za-z0-9\]\/\.test\(text\)\) \{\s*const isolate = document\.createElement\('bdi'\);[\s\S]*?isolate\.dir = 'auto';[\s\S]*?isolate\.textContent = text;/);
+expect("text fields default to auto direction", ui, /dir = type === 'tel' \? 'ltr' : 'auto'/);
+expect("multiline user text defaults to auto direction", ui,
+  /textAreaField\(\{[^}]*dir = 'auto'/s);
+expect("numeric year field explicitly uses LTR direction", ui,
+  /class: 'datepicker__year-input'[^}]*dir: 'ltr'/s);
+expect("RTL stylesheet isolates auto-direction text", styles,
+  /bdi,\s*\[dir="auto"\]\s*\{\s*unicode-bidi:\s*isolate;/);
+expect("shared reports isolate member names and notes", reports,
+  /const isolateBidi = \(value\) => `\\u2068[\s\S]*?\\u2069`/);
+expect("attendance report isolates names and notes", reports,
+  /let text = isolateBidi\(member\.name\);[\s\S]*?isolateBidi\(record\.note\)/);
+expect("homework share text isolates user content", homework,
+  /\\u2068\$\{hw\.text\}\\u2069/);
+expect("numeric controls align in LTR reading order", styles,
+  /input\[type="tel"\],[\s\S]*?input\[type="time"\],[\s\S]*?input\[inputmode="numeric"\]\s*\{\s*direction:\s*ltr;\s*text-align:\s*start;/);
+expect("member cards wrap action controls on narrow screens", styles,
+  /@media\s*\(max-width:\s*480px\)\s*\{[\s\S]*?\.list-item--member\s*\{\s*flex-wrap:\s*wrap;\s*\}[\s\S]*?\.list-item--member \.list-item__body--avatar\s*\{\s*flex-basis:\s*100%;/);
+expect("timer digits have no added letter spacing", styles,
+  !/\.timer__time\s*\{[^}]*letter-spacing/s.test(styles));
+expect("layout CSS avoids physical left/right properties", styles,
+  !/\b(?:margin|padding|inset|border|scroll-margin|scroll-padding)-(?:left|right)\b|\b(?:left|right)\s*:/.test(styles));
 
 /* ---------- manifest.webmanifest ---------- */
 let manifest;

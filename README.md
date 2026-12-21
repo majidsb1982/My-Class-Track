@@ -93,7 +93,7 @@ python run.py
 python build-portable.py
 ```
 
-سپس فایل `dist/My-Class-Track-v1.6.0-portable.zip` ساخته می‌شود. آن را از حالت فشرده خارج کنید و **شروع.bat** را دابل‌کلیک کنید. (در macOS/Linux فایل `start.sh` را اجرا کنید.)
+سپس فایل `dist/My-Class-Track-v1.6.1-portable.zip` ساخته می‌شود. آن را از حالت فشرده خارج کنید و **شروع.bat** را دابل‌کلیک کنید. (در macOS/Linux فایل `start.sh` را اجرا کنید.)
 
 > پیش‌نیاز هر دو روش: **Python 3** از [python.org](https://python.org) نصب شده باشد و گزینه *Add python.exe to PATH* تیک خورده باشد.
 

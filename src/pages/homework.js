@@ -33,7 +33,7 @@ export function renderHomework(container, options = {}) {
 
   const searchInput = el('input', {
     class: 'input', type: 'search', placeholder: 'جستجو در تکالیف…',
-    value: searchTerm, 'aria-label': 'جستجوی تکالیف',
+    value: searchTerm, dir: 'auto', 'aria-label': 'جستجوی تکالیف',
   });
   const listWrap = el('div', {});
 
@@ -111,7 +111,7 @@ function renderItem(hw, options) {
 }
 
 function whatsappText(hw) {
-  return `تکلیف جلسه ${jalaliWeekdayName(hw.jy, hw.jm, hw.jd)} ${formatJalali(hw.jy, hw.jm, hw.jd)}\n\n${hw.text}`;
+  return `تکلیف جلسه ${jalaliWeekdayName(hw.jy, hw.jm, hw.jd)} ${formatJalali(hw.jy, hw.jm, hw.jd)}\n\n\u2068${hw.text}\u2069`;
 }
 
 async function copyHomework(hw) {
