@@ -68,13 +68,18 @@ function safeParse(raw) {
   }
 }
 
+/** True for a JSON record, excluding arrays and null. */
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 /**
  * Migrate an older/incomplete payload to the current schema without losing data.
  * Each step is defensive: unknown fields are preserved, missing ones defaulted.
  */
 function migrate(input) {
   const base = createDefaultData();
-  if (!input || typeof input !== 'object') return base;
+  if (!isRecord(input)) return base;
 
   const out = { ...base, ...input };
   out.version = SCHEMA_VERSION;
@@ -82,6 +87,10 @@ function migrate(input) {
   // Ensure array fields are arrays.
   for (const key of ['members', 'sessions', 'payments', 'homeworks', 'classSchedule', 'periods', 'reminders', 'events']) {
     if (!Array.isArray(out[key])) out[key] = [];
+    // A partially-written or manually edited localStorage payload can contain
+    // nulls/primitives in record lists. Drop those rows before any normalizer
+    // or UI code dereferences their fields.
+    else out[key] = out[key].filter(isRecord);
   }
 
   // Normalise members (v0 -> v1: roles string -> array, Persian labels -> keys)
@@ -1015,11 +1024,31 @@ export function exportData() {
 export function validateBackup(payload) {
   const errors = [];
   const warnings = [];
-  if (!payload || typeof payload !== 'object') {
+  if (!isRecord(payload)) {
     errors.push('ساختار فایل پشتیبان نامعتبر است.');
     return { ok: false, errors, warnings };
   }
-  if (!Array.isArray(payload.members)) errors.push('بخش اعضا در فایل پشتیبان یافت نشد.');
+  const collections = {
+    members: 'اعضا',
+    sessions: 'جلسات',
+    payments: 'پرداخت‌ها',
+    homeworks: 'تکالیف',
+    classSchedule: 'برنامه هفتگی',
+    periods: 'دوره‌ها',
+    reminders: 'یادآورها',
+    events: 'برنامه‌ها',
+  };
+  if (payload.members === undefined) errors.push('بخش اعضا در فایل پشتیبان یافت نشد.');
+  for (const [key, label] of Object.entries(collections)) {
+    if (payload[key] === undefined) continue;
+    if (!Array.isArray(payload[key])) {
+      errors.push(`بخش ${label} در فایل پشتیبان باید فهرست باشد.`);
+      continue;
+    }
+    if (payload[key].some((row) => !isRecord(row))) {
+      errors.push(`یکی از موارد بخش ${label} در فایل پشتیبان نامعتبر است.`);
+    }
+  }
   if (payload.version == null) warnings.push('نسخه فایل مشخص نیست؛ تلاش برای مهاجرت انجام می‌شود.');
   return { ok: errors.length === 0, errors, warnings };
 }
