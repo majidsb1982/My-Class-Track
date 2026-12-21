@@ -361,6 +361,37 @@ try {
     if (bm.find((m) => m.id === 'b2')?.birth !== null) throw new Error('impossible birth kept in migration');
     if (bm.find((m) => m.id === 'b3')?.birth !== null) throw new Error('junk birth kept in migration');
 
+    // Restore must reject malformed collection rows without replacing good
+    // data, while damaged localStorage rows are ignored during migration.
+    const badBackup = { version: 3, members: [null] };
+    const badBackupCheck = fresh2.validateBackup(badBackup);
+    if (badBackupCheck.ok) throw new Error('backup with a malformed member row accepted');
+    const beforeRejectedImport = fresh2.getMembers({ includeInactive: true }).length;
+    const rejectedImport = fresh2.importData(badBackup);
+    if (rejectedImport.ok) throw new Error('malformed backup import succeeded');
+    if (fresh2.getMembers({ includeInactive: true }).length !== beforeRejectedImport) {
+      throw new Error('rejected backup replaced existing data');
+    }
+    if (fresh2.validateBackup({ members: [], sessions: {} }).ok) {
+      throw new Error('backup with a malformed collection accepted');
+    }
+
+    localStorage.setItem('mct:data', JSON.stringify({
+      version: 2,
+      members: [null, { id: 'safe', name: 'سالم', roles: [] }],
+      sessions: [null], payments: [1], homeworks: [null], classSchedule: [null],
+      periods: [null], reminders: [null], events: [null],
+    }));
+    const damaged = await import('./src/store.js?migrate=damaged-rows');
+    damaged.load();
+    if (damaged.getMembers({ includeInactive: true }).length !== 1) {
+      throw new Error('migration did not skip malformed member rows');
+    }
+    const migratedData = damaged.getData();
+    for (const key of ['sessions', 'payments', 'homeworks', 'classSchedule', 'periods', 'reminders', 'events']) {
+      if (migratedData[key].length !== 0) throw new Error('migration kept malformed ' + key + ' rows');
+    }
+
     console.log('ok');
   `;
   const out = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
