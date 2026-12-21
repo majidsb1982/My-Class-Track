@@ -11,7 +11,7 @@ import { WEEKDAY_NAMES, toPersianDigits, formatTime, formatJalali, todayJalali }
 import { getTheme, getFontSize, setPrefs, applyTheme, applyFontSize } from '../prefs.js';
 import { paymentsCsv, downloadCsv, openReport, fileStamp } from '../reports.js';
 
-const APP_VERSION = 'v1.6.0';
+const APP_VERSION = 'v1.6.1';
 
 /** Render the settings page into the given container. */
 export function renderSettings(container) {
@@ -103,8 +103,8 @@ function openScheduleForm(entry) {
     weekdaySelect.append(opt);
   });
 
-  const startInput = el('input', { class: 'input', type: 'time', value: entry?.start || '19:00' });
-  const endInput = el('input', { class: 'input', type: 'time', value: entry?.end || '21:00' });
+  const startInput = el('input', { class: 'input', type: 'time', dir: 'ltr', value: entry?.start || '19:00' });
+  const endInput = el('input', { class: 'input', type: 'time', dir: 'ltr', value: entry?.end || '21:00' });
 
   const startErr = el('span', { class: 'field__error', role: 'alert' }); startErr.hidden = true;
   const endErr = el('span', { class: 'field__error', role: 'alert' }); endErr.hidden = true;

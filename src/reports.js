@@ -4,6 +4,7 @@ import { formatJalali, jalaliWeekdayName, toPersianDigits } from './jalali.js';
 import { el, toast, icon, formModal } from './ui.js';
 
 const sessionName = (s) => `${jalaliWeekdayName(s.jy, s.jm, s.jd)} ${formatJalali(s.jy, s.jm, s.jd)}`;
+const isolateBidi = (value) => `\u2068${String(value ?? '')}\u2069`;
 
 const membersFor = (s) => {
   const all = getMembers({ includeInactive: true });
@@ -11,9 +12,9 @@ const membersFor = (s) => {
   return all.filter((m) => m.active !== false || ids.has(m.id));
 };
 const detail = (member, record) => {
-  let text = member.name;
+  let text = isolateBidi(member.name);
   if (record?.status === 'late' && record.lateTime) text += ` (حدود ${toPersianDigits(record.lateTime)})`;
-  if (record?.note) text += ` (${record.note})`;
+  if (record?.note) text += ` (${isolateBidi(record.note)})`;
   return text;
 };
 
@@ -28,7 +29,7 @@ export function attendanceReport(sessionId, slot) {
     lines.push(`${ATTENDANCE_STATUS[key].icon} ${key === 'problem' ? 'پیگیری' : ATTENDANCE_STATUS[key].label}: ${group.length ? group.map((m) => detail(m, entries[m.id])).join('، ') : '—'}`);
   }
   const missing = members.filter((m) => !entries[m.id]);
-  lines.push(`ثبت‌نشده: ${toPersianDigits(missing.length)} نفر${missing.length ? ` (${missing.map((m) => m.name).join('، ')})` : ''}`);
+  lines.push(`ثبت‌نشده: ${toPersianDigits(missing.length)} نفر${missing.length ? ` (${missing.map((m) => isolateBidi(m.name)).join('، ')})` : ''}`);
   return lines.join('\n');
 }
 
@@ -41,8 +42,8 @@ export function paymentReport(sessionId) {
   const unpaid = members.filter((m) => !payments.some((p) => p.memberId === m.id && p.paid));
   return [
     `گزارش شهریه — جلسه ${sessionName(s)}`,
-    `✅ پرداخت‌کرده‌ها: ${paid.length ? paid.map((m) => m.name).join('، ') : '—'}`,
-    `❌ پرداخت‌نشده‌ها: ${unpaid.length ? unpaid.map((m) => m.name).join('، ') : '—'}`,
+    `✅ پرداخت‌کرده‌ها: ${paid.length ? paid.map((m) => isolateBidi(m.name)).join('، ') : '—'}`,
+    `❌ پرداخت‌نشده‌ها: ${unpaid.length ? unpaid.map((m) => isolateBidi(m.name)).join('، ') : '—'}`,
   ].join('\n');
 }
 

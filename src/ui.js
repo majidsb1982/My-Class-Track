@@ -53,7 +53,21 @@ function appendChildren(node, children) {
   const list = Array.isArray(children) ? children : [children];
   for (const child of list) {
     if (child == null || child === false) continue;
-    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    if (child instanceof Node) {
+      node.append(child);
+      continue;
+    }
+    const text = String(child);
+    // LTR letters and ASCII numbers (phones, times, IDs, English names) need
+    // an isolated bidi context inside the Persian RTL interface.
+    if (/[A-Za-z0-9]/.test(text)) {
+      const isolate = document.createElement('bdi');
+      isolate.dir = 'auto';
+      isolate.textContent = text;
+      node.append(isolate);
+    } else {
+      node.append(document.createTextNode(text));
+    }
   }
 }
 
@@ -476,6 +490,7 @@ export function createJalaliDatePicker(options = {}) {
     // the target is a birth year decades away.
     const yearInput = el('input', {
       class: 'datepicker__year-input', type: 'text', inputmode: 'numeric',
+      dir: 'ltr',
       'aria-label': 'سال را بنویسید', placeholder: 'مثلاً ۱۳۵۰',
       value: toPersianDigits(view.jy),
     });
@@ -605,9 +620,13 @@ export function field(label, control, hint) {
  * A text input with an inline error slot.
  * Returns { root, input, setError, getValue, setValue }.
  */
-export function textField({ label, type = 'text', placeholder = '', value = '', hint = '', inputMode } = {}) {
+export function textField({
+  label, type = 'text', placeholder = '', value = '', hint = '', inputMode,
+  dir = type === 'tel' ? 'ltr' : 'auto',
+} = {}) {
   const input = el('input', {
     class: 'input', type, placeholder,
+    dir,
     value: value == null ? '' : String(value),
     autocomplete: 'off',
   });
@@ -646,8 +665,8 @@ export function textField({ label, type = 'text', placeholder = '', value = '', 
 /**
  * A multi-line textarea with an inline error slot.
  */
-export function textAreaField({ label, placeholder = '', value = '', hint = '' } = {}) {
-  const input = el('textarea', { class: 'textarea', placeholder });
+export function textAreaField({ label, placeholder = '', value = '', hint = '', dir = 'auto' } = {}) {
+  const input = el('textarea', { class: 'textarea', placeholder, dir });
   input.value = value == null ? '' : String(value);
   const errorEl = el('span', { class: 'field__error', role: 'alert' });
   errorEl.hidden = true;

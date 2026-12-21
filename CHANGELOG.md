@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] — 2026-12-21
+
+### Fixed
+
+- **Mixed Persian and Latin text could reorder unpredictably in RTL views and shared copy.** Text containing Latin letters or ASCII digits is now isolated with `<bdi dir="auto">`; generated reports and WhatsApp text use Unicode bidi isolates; free-text fields and searches use automatic direction.
+- **Phone, time, and numeric-entry controls inherited RTL ordering.** Telephone and time controls now read left-to-right while remaining inside the RTL form flow; Jalali year entry keeps Persian digits with an explicit LTR field direction.
+- **Member details competed with four action buttons on narrow screens.** Member cards now wrap their actions below the full-width details row on phones to prevent names and phone numbers from colliding.
+- **Timer digits had extra letter spacing.** Removed tracking from the countdown for clearer Persian-digit reading.
+- **RTL regression checks could pass without testing the intended condition.** Boolean assertions now evaluate their boolean value, and checks cover document direction, bidi isolation, numeric controls, logical layout properties, and timer typography.
+
 ## [1.6.0] — 2026-12-19
 
 ### Fixed

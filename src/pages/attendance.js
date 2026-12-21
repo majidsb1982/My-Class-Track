@@ -257,7 +257,7 @@ function renderMemberRow(member, record, session, slot, container, date, options
 
     if (rec.status === 'late') {
       const input = el('input', {
-        class: 'input', type: 'time', value: rec.lateTime || '19:30',
+        class: 'input', type: 'time', dir: 'ltr', value: rec.lateTime || '19:30',
         'aria-label': 'ساعت تقریبی تأخیر',
       });
       input.addEventListener('change', () => {
@@ -272,7 +272,7 @@ function renderMemberRow(member, record, session, slot, container, date, options
 
     if (rec.status === 'absent' || rec.status === 'problem') {
       const input = el('input', {
-        class: 'input', type: 'text', value: rec.note || '',
+        class: 'input', type: 'text', dir: 'auto', value: rec.note || '',
         placeholder: rec.status === 'absent' ? 'علت غیبت (اختیاری)' : 'توضیح مشکل',
         'aria-label': 'یادداشت',
       });

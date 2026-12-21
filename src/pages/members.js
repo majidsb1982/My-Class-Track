@@ -44,7 +44,7 @@ export function renderMembers(container) {
   // Search
   const searchInput = el('input', {
     class: 'input', type: 'search', placeholder: 'جستجوی نام یا شماره…',
-    value: searchTerm, 'aria-label': 'جستجوی اعضا',
+    value: searchTerm, dir: 'auto', 'aria-label': 'جستجوی اعضا',
   });
   const rerenderList = debounce(() => renderList(listWrap), 160);
   searchInput.addEventListener('input', () => {
@@ -225,7 +225,7 @@ function renderMemberItem(m, archived = false) {
       : null,
   ]);
 
-  return el('li', { class: `list-item${archived ? ' list-item--muted' : ''}` }, [body, actions]);
+  return el('li', { class: `list-item list-item--member${archived ? ' list-item--muted' : ''}` }, [body, actions]);
 }
 
 async function askArchive(m) {
@@ -258,7 +258,7 @@ function openMemberForm(member) {
     const value = phoneField.getValue();
     if (!value) return;
     const owner = findPhoneOwner(value, member?.id);
-    if (owner) phoneField.setError(`این شماره قبلاً برای «${owner}» ثبت شده است.`);
+    if (owner) phoneField.setError(`این شماره قبلاً برای «\u2068${owner}\u2069» ثبت شده است.`);
   });
 
   const phone2Field = textField({
