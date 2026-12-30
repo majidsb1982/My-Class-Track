@@ -14,7 +14,6 @@ const membersFor = (s) => {
 const detail = (member, record) => {
   let text = isolateBidi(member.name);
   if (record?.status === 'late' && record.lateTime) text += ` (حدود ${toPersianDigits(record.lateTime)})`;
-  if (record?.note) text += ` (${isolateBidi(record.note)})`;
   return text;
 };
 
@@ -64,11 +63,11 @@ export function csv(rows) {
 
 export function membersCsv() {
   return csv([
-    ['نام', 'شماره تماس', 'تولد شمسی', 'نقش‌ها', 'یادداشت', 'وضعیت'],
+    ['نام', 'شماره تماس', 'تولد شمسی', 'نقش‌ها', 'وضعیت'],
     ...getMembers({ includeInactive: true }).map((m) => [
       m.name, m.phone, m.birth ? formatJalali(m.birth.jy, m.birth.jm, m.birth.jd) : '',
       (m.roles || []).map((key) => ROLES[key]?.label || key).join('، '),
-      m.note, m.active === false ? 'آرشیوشده' : 'فعال',
+      m.active === false ? 'آرشیوشده' : 'فعال',
     ]),
   ]);
 }
@@ -78,11 +77,11 @@ export function attendanceCsv(sessionId, slot) {
   if (!s || ![1, 2].includes(Number(slot))) throw new Error('جلسه یا نوبت نامعتبر است.');
   const entries = s.slots?.[String(slot)] || {};
   return csv([
-    ['جلسه', 'نوبت', 'نام', 'وضعیت', 'ساعت تأخیر', 'یادداشت'],
+    ['جلسه', 'نوبت', 'نام', 'وضعیت', 'ساعت تأخیر'],
     ...membersFor(s).map((m) => {
       const r = entries[m.id];
       return [formatJalali(s.jy, s.jm, s.jd), toPersianDigits(slot), m.name,
-      r ? ATTENDANCE_STATUS[r.status]?.label || '' : 'ثبت‌نشده', r?.lateTime ? toPersianDigits(r.lateTime) : '', r?.note || ''];
+      r ? ATTENDANCE_STATUS[r.status]?.label || '' : 'ثبت‌نشده', r?.lateTime ? toPersianDigits(r.lateTime) : ''];
     }),
   ]);
 }
@@ -92,12 +91,12 @@ export function paymentsCsv(sessionId) {
   if (!s) throw new Error('جلسه پیدا نشد.');
   const payments = getData().payments.filter((p) => p.sessionId === sessionId);
   return csv([
-    ['جلسه', 'نام', 'وضعیت شهریه', 'تاریخ پرداخت', 'یادداشت فیش'],
+    ['جلسه', 'نام', 'وضعیت شهریه', 'تاریخ پرداخت'],
     ...membersFor(s).map((m) => {
       const p = payments.find((x) => x.memberId === m.id);
       const date = p?.dateJy;
       return [formatJalali(s.jy, s.jm, s.jd), m.name, p?.paid ? 'پرداخت شد' : 'پرداخت نشده',
-      date && typeof date === 'object' ? formatJalali(date.jy, date.jm, date.jd) : (typeof date === 'string' ? date : ''), p?.note || ''];
+      date && typeof date === 'object' ? formatJalali(date.jy, date.jm, date.jd) : (typeof date === 'string' ? date : '')];
     }),
   ]);
 }

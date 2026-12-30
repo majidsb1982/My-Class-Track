@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+/* Local identity, permission and audit regression tests. */
+import { strict as assert } from 'node:assert';
+
+const mem = new Map();
+globalThis.localStorage = {
+  getItem: (key) => mem.has(key) ? mem.get(key) : null,
+  setItem: (key, value) => mem.set(key, String(value)),
+  removeItem: (key) => mem.delete(key),
+};
+
+localStorage.setItem('mct:data', JSON.stringify({ version: 2, members: [{ id: 'legacy-1', name: 'عضو قدیمی', roles: [] }] }));
+const security = await import('../src/security.js');
+const store = await import('../src/store.js');
+
+assert.equal(security.hasManager(), false, 'first run has no Manager');
+assert.equal(store.saveMember({ name: 'no-manager', roles: [] }).ok, false, 'mutations fail closed before setup');
+assert.equal(await security.initializeManager('مدیر اول', '4826'), true, 'first Manager can be initialized');
+assert.equal(security.getSession()?.operatorName, 'مدیر اول', 'setup starts a real local session');
+assert.equal(store.getMember('legacy-1')?.name, 'عضو قدیمی', 'first-run setup preserves legacy member data');
+assert.equal(await security.initializeManager('مدیر دوم', '4826'), false, 'second first-run setup is rejected');
+
+const created = store.saveMember({ name: 'عضو آزمایشی', roles: [], note: 'یادداشت خصوصی' });
+assert.equal(created.ok, true, 'Manager can create members');
+assert.equal(store.archiveMember(created.id), true, 'Manager can deactivate a member');
+assert.equal(store.getMember(created.id).active, false, 'deactivation preserves member identity');
+assert.equal(store.restoreMember(created.id), true, 'Manager can restore a member');
+assert.equal(store.getMember(created.id).id, created.id, 'restoration keeps identity');
+
+const audit = security.getAuditLog();
+assert.ok(audit.some((entry) => entry.action === 'member:create'), 'audit captures action');
+assert.ok(audit.every((entry) => entry.operatorId && entry.operatorName), 'audit binds each action to session');
+assert.ok(!JSON.stringify(audit).includes('یادداشت خصوصی'), 'audit never includes private notes');
+assert.ok(!JSON.stringify(audit).includes('4826'), 'audit never includes plaintext PIN');
+
+const reports = await import('../src/reports.js');
+assert.ok(!reports.membersCsv().includes('یادداشت خصوصی'), 'member CSV excludes private notes');
+const reportSession = store.ensureSession(1404, 1, 2);
+store.setAttendance(reportSession.id, 1, created.id, { status: 'present', note: 'یادداشت حضور محرمانه' });
+assert.ok(!reports.attendanceReport(reportSession.id, 1).includes('یادداشت حضور محرمانه'), 'attendance share report excludes private notes');
+assert.ok(!reports.attendanceCsv(reportSession.id, 1).includes('یادداشت حضور محرمانه'), 'attendance CSV excludes private notes');
+store.savePayment({ sessionId: reportSession.id, memberId: created.id, paid: true, note: 'یادداشت فیش محرمانه' });
+assert.ok(!reports.paymentsCsv(reportSession.id).includes('یادداشت فیش محرمانه'), 'payment CSV excludes private notes');
+const backup = store.exportData();
+assert.ok(!JSON.stringify(backup).includes('یادداشت خصوصی'), 'export excludes private notes');
+assert.ok(!JSON.stringify(backup).includes('4826'), 'export excludes plaintext PIN');
+assert.ok(Array.isArray(backup.audit), 'backup includes sanitized audit history');
+assert.equal(store.validateBackup({ ...backup, members: [null] }).ok, false, 'malformed restore is rejected');
+assert.equal(store.validateBackup({ ...backup, version: 999 }).ok, false, 'future-schema backup is rejected');
+assert.equal(store.importData({ ...backup, operators: [{ pin: '4826' }] }).ok, true, 'backup import ignores embedded identity accounts');
+
+security.logout();
+assert.equal(security.getSession(), null, 'logout clears active session');
+assert.equal(store.saveMember({ name: 'بدون نشست', roles: [] }).ok, false, 'mutations require an active session after setup');
+assert.equal(await security.login('مدیر اول', '0000'), false, 'wrong PIN is rejected');
+assert.equal(await security.login('مدیر اول', '4826'), true, 'correct PIN restores session');
+
+assert.equal(await security.createOperator('اپراتور حضور', '9371', ['attendance']), true, 'Manager can create a scoped operator');
+const operator = security.listOperators().find((entry) => entry.name === 'اپراتور حضور');
+assert.ok(operator, 'operator account is persisted locally');
+security.logout();
+assert.equal(await security.login('اپراتور حضور', '9371'), true, 'operator can start a local session');
+assert.equal(store.saveMember({ name: 'غیرمجاز', roles: [] }).ok, false, 'operator cannot mutate members without permission');
+assert.equal(store.saveHomework({ text: 'غیرمجاز', jy: 1404, jm: 1, jd: 1 }).ok, false, 'operator cannot mutate homework without permission');
+assert.equal(store.ensureSession(1404, 1, 2) !== null, true, 'operator can use the permitted attendance action');
+assert.equal(store.exportData().error, 'permission-denied', 'operator cannot export backups without backup permission');
+assert.equal(store.updateOperatorPermissions(operator.id, ['members']), false, 'operator cannot manage permissions');
+assert.equal(security.getAuditLog().length, 0, 'operator cannot read administrative audit');
+assert.equal(security.listOperators().length, 0, 'operator cannot enumerate operator accounts');
+security.logout();
+assert.equal(await security.login('مدیر اول', '4826'), true, 'Manager can log back in');
+assert.equal(store.deactivateOperator(security.getSession().operatorId), false, 'last Manager cannot be deactivated');
+assert.equal(store.updateOperatorPermissions(security.getSession().operatorId, ['attendance']), false, 'Manager cannot remove own Manager permission');
+assert.equal(store.updateOperatorPermissions('missing', ['attendance']), false, 'unknown operator cannot be updated');
+assert.equal(security.deactivateOperator(operator.id), true, 'Manager can deactivate an operator');
+security.logout();
+assert.equal(await security.login('اپراتور حضور', '9371'), false, 'deactivated operator cannot log in');
+
+console.log('security regressions: all passed');

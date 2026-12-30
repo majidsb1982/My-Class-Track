@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.2] — 2026-12-31
+
+- Add offline Manager/operator identity with PBKDF2-derived PIN verification and per-load sessions.
+- Enforce capability permissions at data mutation boundaries; add operator permission controls and member restoration.
+- Add sanitized local administrative audit history; redact private notes and secrets from exported backups and ignore imported operator credentials.
+- Add security regressions, update service-worker/single-file/portable versions, and consolidate reference ideas in `ROADMAP.md`.
+
+
 All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)

@@ -10,7 +10,7 @@ import {
 } from '../ui.js';
 import { avatarNode, fileToAvatar } from '../media.js';
 import {
-  ROLES, ROLE_KEYS, getMembers, saveMember, archiveMember,
+  ROLES, ROLE_KEYS, getMembers, saveMember, archiveMember, restoreMember,
   getPeriods, startNewPeriod, findPhoneOwner,
   getMemberHistory, getMemberStats, ATTENDANCE_STATUS,
 } from '../store.js';
@@ -222,7 +222,7 @@ function renderMemberItem(m, archived = false) {
         type: 'button', class: 'icon-btn icon-btn--danger', 'aria-label': `آرشیو ${m.name}`,
         onclick: () => askArchive(m),
       }, icon('close'))
-      : null,
+      : el('button', { type: 'button', class: 'icon-btn', 'aria-label': `بازگردانی ${m.name}`, onclick: () => { if (restoreMember(m.id)) { toast('عضو بازگردانده شد.', 'success'); } else toast('بازگردانی مجاز نیست.', 'error'); } }, icon('refresh-ccw')),
   ]);
 
   return el('li', { class: `list-item list-item--member${archived ? ' list-item--muted' : ''}` }, [body, actions]);
