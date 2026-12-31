@@ -48,7 +48,8 @@ async function runViewport(name, contextOptions) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.addInitScript(() => {
-    window.__mctPrompts = window.__mctPrompts || ['مدیر تست', '1234', '1234'];
+    window.__mctPrompts = JSON.parse(localStorage.getItem('__mctPrompts') || '["مدیر تست","1234","1234"]');
+    localStorage.removeItem('__mctPrompts');
     window.prompt = () => window.__mctPrompts.shift() ?? '1234';
     window.alert = () => {};
   });
@@ -149,7 +150,7 @@ async function runViewport(name, contextOptions) {
       const security = await import('/src/security.js');
       if (!await security.createOperator('PaymentOnly', '6382', ['payment'])) throw new Error('payment operator setup failed');
       security.logout();
-      window.__mctPrompts = ['PaymentOnly', '6382'];
+      localStorage.setItem('__mctPrompts', JSON.stringify(['PaymentOnly', '6382']));
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.nav-link[data-route="payment"]', { timeout: 10000 });
