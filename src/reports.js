@@ -1,13 +1,14 @@
 /* Reports and exports. All output derives from a single session snapshot. */
-import { getSession, getMembers, getData, ATTENDANCE_STATUS, ROLES } from './store.js';
+import { getSession, getMembers, getPayments, ATTENDANCE_STATUS, ROLES } from './store.js';
+import { hasPermission } from './security.js';
 import { formatJalali, jalaliWeekdayName, toPersianDigits } from './jalali.js';
 import { el, toast, icon, formModal } from './ui.js';
 
 const sessionName = (s) => `${jalaliWeekdayName(s.jy, s.jm, s.jd)} ${formatJalali(s.jy, s.jm, s.jd)}`;
 const isolateBidi = (value) => `\u2068${String(value ?? '')}\u2069`;
 
-const membersFor = (s) => {
-  const all = getMembers({ includeInactive: true });
+const membersFor = (s, permission = 'attendance') => {
+  const all = getMembers({ includeInactive: true, permission });
   const ids = new Set([...Object.keys(s.slots?.[1] || {}), ...Object.keys(s.slots?.[2] || {})]);
   return all.filter((m) => m.active !== false || ids.has(m.id));
 };
@@ -33,10 +34,10 @@ export function attendanceReport(sessionId, slot) {
 }
 
 export function paymentReport(sessionId) {
-  const s = getSession(sessionId);
+  const s = getSession(sessionId, 'payment');
   if (!s) throw new Error('جلسه پیدا نشد.');
-  const payments = getData().payments.filter((p) => p.sessionId === sessionId);
-  const members = membersFor(s);
+  const payments = getPayments(sessionId);
+  const members = membersFor(s, 'payment');
   const paid = members.filter((m) => payments.some((p) => p.memberId === m.id && p.paid));
   const unpaid = members.filter((m) => !payments.some((p) => p.memberId === m.id && p.paid));
   return [
@@ -62,6 +63,7 @@ export function csv(rows) {
 }
 
 export function membersCsv() {
+  if (!hasPermission('members')) throw new Error('دسترسی خروجی اعضا مجاز نیست.');
   return csv([
     ['نام', 'شماره تماس', 'تولد شمسی', 'نقش‌ها', 'وضعیت'],
     ...getMembers({ includeInactive: true }).map((m) => [
@@ -87,12 +89,12 @@ export function attendanceCsv(sessionId, slot) {
 }
 
 export function paymentsCsv(sessionId) {
-  const s = getSession(sessionId);
+  const s = getSession(sessionId, 'payment');
   if (!s) throw new Error('جلسه پیدا نشد.');
-  const payments = getData().payments.filter((p) => p.sessionId === sessionId);
+  const payments = getPayments(sessionId);
   return csv([
     ['جلسه', 'نام', 'وضعیت شهریه', 'تاریخ پرداخت'],
-    ...membersFor(s).map((m) => {
+    ...membersFor(s, 'payment').map((m) => {
       const p = payments.find((x) => x.memberId === m.id);
       const date = p?.dateJy;
       return [formatJalali(s.jy, s.jm, s.jd), m.name, p?.paid ? 'پرداخت شد' : 'پرداخت نشده',
@@ -147,7 +149,7 @@ export function openReport(sessionId, kind = 'attendance', slot = 1) {
   });
 }
 export function reportPanel(sessionId, kind = 'attendance', slot = 1) {
-  const session = getSession(sessionId);
+  const session = getSession(sessionId, kind === 'payment' ? 'payment' : 'attendance');
   if (!session) return el('p', {}, 'جلسه پیدا نشد.');
   const title = kind === 'payment' ? 'گزارش شهریه' : `گزارش حضور — نوبت ${toPersianDigits(slot)}`;
   const text = kind === 'payment' ? paymentReport(sessionId) : attendanceReport(sessionId, slot);
