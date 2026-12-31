@@ -98,7 +98,7 @@ async function runViewport(name, contextOptions) {
     await page.getByRole('button', { name: 'تنظیمات', exact: true }).click();
     const themeGroup = page.locator('.field').filter({ hasText: 'تم' }).first();
     await themeGroup.getByRole('radio', { name: 'سیستم' }).click();
-    await context.emulateMedia({ colorScheme: 'dark' });
+    await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     const accentGroup = page.locator('.field').filter({ hasText: 'رنگ تأکیدی' }).first();
     await accentGroup.getByRole('radio', { name: 'سبزآبی' }).click();
@@ -117,7 +117,7 @@ async function runViewport(name, contextOptions) {
       && document.documentElement.dataset.fontsize === 'large');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mct:prefs'))), savedPrefs,
       'appearance settings survive reload');
-    await context.emulateMedia({ colorScheme: 'light' });
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'light',
       { timeout: 5000 });
 
