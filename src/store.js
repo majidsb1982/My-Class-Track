@@ -236,17 +236,22 @@ function clone(value) {
 
 /* ---------- Reads ---------- */
 
-export function getData() {
+export function getData({ permission = 'settings' } = {}) {
+  if (!requirePermission(permission)) return null;
   load();
   return clone(data);
 }
 
-export function getMembers({ includeInactive = false } = {}) {
+export function getMembers({ includeInactive = false, permission = 'members' } = {}) {
+  if (!requirePermission(permission)) return [];
   load();
-  return clone(includeInactive ? data.members : data.members.filter((m) => m.active !== false));
+  const members = includeInactive ? data.members : data.members.filter((m) => m.active !== false);
+  if (requirePermission('members')) return clone(members);
+  return clone(members.map(({ id, name, roles, active, avatar }) => ({ id, name, roles, active, avatar })));
 }
 
 export function getMember(id) {
+  if (!requirePermission('members')) return null;
   load();
   const m = data.members.find((x) => x.id === id);
   return m ? clone(m) : null;
@@ -424,8 +429,8 @@ export function findSessionByDate(jy, jm, jd) {
  * Get or create the session for a given Jalali date.
  * @returns {{id:string, jy:number, jm:number, jd:number, slots:Object}}
  */
-export function ensureSession(jy, jm, jd) {
-  if (!requirePermission('attendance')) return null;
+export function ensureSession(jy, jm, jd, permission = 'attendance') {
+  if (!requirePermission(permission)) return null;
   load();
   let session = data.sessions.find((s) => s.jy === jy && s.jm === jm && s.jd === jd);
   if (!session) {
@@ -437,19 +442,26 @@ export function ensureSession(jy, jm, jd) {
   if (!session.slots) session.slots = { 1: {}, 2: {} };
   if (!session.slots[1]) session.slots[1] = {};
   if (!session.slots[2]) session.slots[2] = {};
-  return clone(session);
+  return clone(permission === 'payment' && !requirePermission('attendance')
+    ? { id: session.id, jy: session.jy, jm: session.jm, jd: session.jd } : session);
 }
 
 /** List sessions, newest first. */
-export function getSessions() {
+export function getSessions(permission = 'attendance') {
+  if (!requirePermission(permission)) return [];
   load();
-  return clone([...data.sessions].sort((a, b) => (b.jy - a.jy) || (b.jm - a.jm) || (b.jd - a.jd)));
+  const sessions = [...data.sessions].sort((a, b) => (b.jy - a.jy) || (b.jm - a.jm) || (b.jd - a.jd));
+  return clone(permission === 'payment' && !requirePermission('attendance')
+    ? sessions.map(({ id, jy, jm, jd }) => ({ id, jy, jm, jd })) : sessions);
 }
 
-export function getSession(id) {
+export function getSession(id, permission = 'attendance') {
+  if (!requirePermission(permission)) return null;
   load();
   const s = data.sessions.find((x) => x.id === id);
-  return s ? clone(s) : null;
+  if (!s) return null;
+  return clone(permission === 'payment' && !requirePermission('attendance')
+    ? { id: s.id, jy: s.jy, jm: s.jm, jd: s.jd } : s);
 }
 
 /**
@@ -594,6 +606,7 @@ function normalizePhone(phone) {
  * @returns {string|null} the clashing member's name, or null.
  */
 export function findPhoneOwner(phone, exceptId = null) {
+  if (!requirePermission('members')) return null;
   load();
   const digits = normalizePhone(phone);
   if (!digits) return null;
@@ -894,6 +907,7 @@ export function markReminderFired(id, at = new Date()) {
  * @returns {Array<{session:Object, slot1:Object|null, slot2:Object|null, status:string|null}>}
  */
 export function getMemberHistory(memberId) {
+  if (!requirePermission('members')) return [];
   load();
   const out = [];
   for (const s of data.sessions) {
@@ -918,6 +932,7 @@ export function getMemberHistory(memberId) {
  * @returns {{total:number, present:number, late:number, absent:number, problem:number, rate:number}}
  */
 export function getMemberStats(memberId) {
+  if (!requirePermission('members')) return { total: 0, present: 0, late: 0, absent: 0, problem: 0, rate: 0 };
   const history = getMemberHistory(memberId);
   const counts = { present: 0, late: 0, absent: 0, problem: 0 };
   history.forEach((h) => { if (h.status in counts) counts[h.status] += 1; });
@@ -936,6 +951,7 @@ export function getMemberStats(memberId) {
  * @returns {Array<{jy,jm,jd,label,total,present,late,absent,problem,unrecorded}>}
  */
 export function getAttendanceTrend() {
+  if (!requirePermission('attendance')) return [];
   load();
   const active = data.members.filter((m) => m.active !== false);
   return clone(data.sessions.map((s) => {
@@ -958,6 +974,7 @@ export function getAttendanceTrend() {
 
 /** Payment records for one session. */
 export function getPayments(sessionId) {
+  if (!requirePermission('payment')) return [];
   load();
   return clone(data.payments.filter((p) => p.sessionId === sessionId));
 }

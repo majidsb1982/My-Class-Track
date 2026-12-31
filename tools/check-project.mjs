@@ -25,7 +25,7 @@ for (const f of [
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   '.github/workflows/pages.yml',
   '.github/workflows/ci.yml',
-  'tools/playwright-smoke.mjs',
+  'tools/check-security.mjs', 'tools/playwright-smoke.mjs',
 ]) {
   const p = join(ROOT, f);
   if (!existsSync(p)) bad(`missing ${f}`);
@@ -48,6 +48,15 @@ for (const f of [
     bad(`syntax ${f}: ${String(e.stderr || e).split('\n').slice(0, 3).join(' ')}`);
   }
 }
+
+console.log('\n2b. Build and service-worker cache version parity');
+const portableBuild = readFileSync(join(ROOT, 'build-portable.py'), 'utf8');
+const singleBuild = readFileSync(join(ROOT, 'tools/build-single-file.mjs'), 'utf8');
+const swVersion = (readFileSync(join(ROOT, 'sw.js'), 'utf8').match(/const VERSION = 'v([^']+)'/) || [])[1];
+const singleVersion = (singleBuild.match(/const VERSION = '([^']+)'/) || [])[1];
+const portableVersion = (portableBuild.match(/VERSION = ["']([^"']+)["']/) || [])[1];
+if (swVersion && singleVersion && portableVersion && swVersion === singleVersion && swVersion === portableVersion) ok(`cache/build version ${swVersion}`);
+else bad(`version mismatch: sw=${swVersion || 'missing'}, single=${singleVersion || 'missing'}, portable=${portableVersion || 'missing'}`);
 
 console.log('\n3. Service worker precache');
 const sw = readFileSync(join(ROOT, 'sw.js'), 'utf8');

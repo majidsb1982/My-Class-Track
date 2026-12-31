@@ -70,7 +70,7 @@ export function renderDoorMode(options = {}) {
    * person; anyone still missing can then be switched to late/absent.
    */
   async function markAllPresent() {
-    const members = getMembers();
+    const members = getMembers({ permission: 'attendance' });
     const session = getSession(sessionId);
     const slot2 = session?.slots?.['2'] || {};
     const pending = members.filter((m) => !slot2[m.id]);
@@ -116,7 +116,7 @@ export function renderDoorMode(options = {}) {
   /* ---------- Rendering ---------- */
 
   function renderList() {
-    const members = getMembers();
+    const members = getMembers({ permission: 'attendance' });
     const session = getSession(sessionId);
     const slot2 = session?.slots?.['2'] || {};
     const slot1 = session?.slots?.['1'] || {};
@@ -228,7 +228,7 @@ export function renderDoorMode(options = {}) {
   function updateCount() {
     const session = getSession(sessionId);
     doneCount.textContent =
-      `${toPersianDigits(attendanceProgress(session, 2))}/${toPersianDigits(getMembers().length)}`;
+      `${toPersianDigits(attendanceProgress(session, 2))}/${toPersianDigits(getMembers({ permission: 'attendance' }).length)}`;
   }
 }
 

@@ -1,6 +1,33 @@
 /* Local/offline operator identity, sessions, permissions and safe audit. */
 const ACCOUNT_KEY = 'mct:operators';
 const AUDIT_KEY = 'mct:audit';
+const LOCKOUT_KEY = 'mct:pin-lockout';
+const MAX_PIN_ATTEMPTS = 3;
+const BASE_COOLDOWN_MS = 30_000;
+function lockoutState() {
+  const state = readJson(LOCKOUT_KEY, {});
+  return state && typeof state === 'object' && !Array.isArray(state) ? state : {};
+}
+export function getLoginLockout(name) {
+  const key = safeName(name).toLocaleLowerCase();
+  const state = lockoutState()[key] || {};
+  const remainingMs = Math.max(0, Number(state.until) - Date.now());
+  return { locked: remainingMs > 0, remainingMs, attempts: Math.max(0, Number(state.attempts) || 0) };
+}
+function recordFailedLogin(name) {
+  const key = safeName(name).toLocaleLowerCase();
+  if (!key) return;
+  const state = lockoutState();
+  const previous = state[key] || {};
+  const attempts = Math.max(0, Number(previous.attempts) || 0) + 1;
+  const cooldown = attempts >= MAX_PIN_ATTEMPTS ? BASE_COOLDOWN_MS * (2 ** Math.min(5, Math.floor((attempts - MAX_PIN_ATTEMPTS) / MAX_PIN_ATTEMPTS))) : 0;
+  state[key] = { attempts, until: cooldown ? Date.now() + cooldown : 0 };
+  writeJson(LOCKOUT_KEY, state);
+}
+function clearFailedLogins(name) {
+  const key = safeName(name).toLocaleLowerCase();
+  const state = lockoutState(); delete state[key]; writeJson(LOCKOUT_KEY, state);
+}
 const ITERATIONS = 150000;
 const encoder = new TextEncoder();
 let activeSession = null;
@@ -60,14 +87,17 @@ export async function initializeManager(name, pin) {
 }
 
 export async function login(name, pin) {
-  if (!validPin(pin) || !globalThis.crypto?.subtle) return false;
-  const account = accounts().find((x) => x.active !== false && x.name.toLocaleLowerCase() === safeName(name).toLocaleLowerCase());
-  if (!account) return false;
+  const loginName = safeName(name);
+  if (!validPin(pin) || !globalThis.crypto?.subtle) { recordFailedLogin(loginName); return false; }
+  if (getLoginLockout(loginName).locked) return false;
+  const account = accounts().find((x) => x.active !== false && x.name.toLocaleLowerCase() === loginName.toLocaleLowerCase());
+  if (!account) { recordFailedLogin(loginName); return false; }
   let candidate;
-  try { candidate = await hashPin(pin, account.salt); } catch { return false; }
-  if (candidate.length !== account.pinHash.length) return false;
+  try { candidate = await hashPin(pin, account.salt); } catch { recordFailedLogin(loginName); return false; }
+  if (candidate.length !== account.pinHash.length) { recordFailedLogin(loginName); return false; }
   let diff = 0; for (let i = 0; i < candidate.length; i += 1) diff |= candidate.charCodeAt(i) ^ account.pinHash.charCodeAt(i);
-  if (diff !== 0) return false;
+  if (diff !== 0) { recordFailedLogin(loginName); return false; }
+  clearFailedLogins(loginName);
   activeSession = { operatorId: account.id, operatorName: account.name, role: account.role, permissions: [...(account.permissions || [])], startedAt: new Date().toISOString() };
   recordAudit('identity:login');
   return true;

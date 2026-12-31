@@ -48,8 +48,9 @@ async function runViewport(name, contextOptions) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.addInitScript(() => {
-    const prompts = ['مدیر تست', '1234', '1234'];
-    window.prompt = () => prompts.shift() ?? '1234';
+    window.__mctPrompts = JSON.parse(localStorage.getItem('__mctPrompts') || '["مدیر تست","1234","1234"]');
+    localStorage.removeItem('__mctPrompts');
+    window.prompt = () => window.__mctPrompts.shift() ?? '1234';
     window.alert = () => {};
   });
 
@@ -67,6 +68,15 @@ async function runViewport(name, contextOptions) {
     assert.equal(initial.autofocus, false, 'no autofocus attribute is present');
 
     await page.getByRole('button', { name: 'اعضا', exact: true }).click();
+    await page.getByRole('button', { name: 'افزودن عضو', exact: true }).click();
+    await page.locator('.date-trigger').click();
+    const birthYear = page.locator('.datepicker__year-input');
+    await birthYear.fill('۱۳۶۰');
+    await birthYear.press('Enter');
+    assert.equal(await page.locator('.datepicker__year-input').inputValue(), '۱۳۶۰',
+      'birth date picker accepts older Jalali year 1360');
+    await page.locator('.dialog--form').getByRole('button', { name: 'انصراف' }).click();
+
     const ids = await page.evaluate(async () => {
       const store = await import('/src/store.js');
       const first = store.saveMember({ name: 'عضو آزمایش یک', roles: [] });
@@ -134,8 +144,22 @@ async function runViewport(name, contextOptions) {
     }));
     assert.equal(afterHome.home, true, 'Home welcome screen returns');
     assert.equal(afterHome.editableFocus, false, 'Home navigation does not retain soft-keyboard focus');
-    assert.deepEqual(errors, [], 'no browser page errors');
-    console.log(`PASS ${name}: Home focus, bulk roles, appearance persistence, System theme, and navigation`);
+
+    await page.evaluate(async () => {
+      const security = await import('/src/security.js');
+      if (!await security.createOperator('PaymentOnly', '6382', ['payment'])) throw new Error('payment operator setup failed');
+      security.logout();
+      localStorage.setItem('__mctPrompts', JSON.stringify(['PaymentOnly', '6382']));
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.nav-link[data-route="payment"]', { timeout: 10000 });
+    await page.evaluate(() => { location.hash = '#/members'; });
+    await page.waitForFunction(() => location.hash === '#/home' && document.title.startsWith('خانه'));
+    await page.evaluate(() => { location.hash = '#/payment'; });
+    await page.waitForFunction(() => document.title.startsWith('شهریه'));
+    assert.deepEqual(errors, [], 'payment-only route and denied members hash have no browser errors');
+    console.log(`PASS ${name}: Home focus, bulk roles, appearance persistence, route permissions, payment-only access, and birth-year selection`);
+
   } catch (error) {
     failures += 1;
     try { await page.screenshot({ path: join(resultsDir, `${name}-failure.png`), fullPage: true }); } catch {}

@@ -51,7 +51,6 @@
 | **گزارش** | متن فارسی مرتب، کپی، اشتراک‌گذاری، CSV سازگار با اکسل و چاپ PDF |
 | **پشتیبان** | خروجی و بازیابی JSON با تأیید دولایه؛ بدون یادداشت خصوصی و حساب‌های اپراتور |
 | **هویت محلی** | راه‌اندازی اولین مدیر، ورود با PIN مشتق‌شده، نشست محلی و مجوزهای مستقل اپراتورها |
-| **تقویم** | تقویم شمسی دقیق با انتخابگر لمس‌پسند، همه اعداد فارسی |
 
 ---
 
@@ -63,11 +62,10 @@
 node tools/check-project.mjs   # ساختار فایل‌ها، سینتکس، پیش‌کش، گردش کامل داده
 node tools/check-html.mjs      # تگ‌های PWA و manifest
 node tools/check-security.mjs  # هویت محلی، مجوزها و ممیزی
-node tools/smoke.mjs           # تست مرورگر واقعی با Chrome (آفلاین، تم، تقویم، پشت در)
+node tools/playwright-smoke.mjs # تست مرورگر دسکتاپ و نمای Android Pixel 7
 ```
 
-بررسی اول و دوم روی هر push و PR در GitHub Actions اجرا می‌شوند (`.github/workflows/ci.yml`).
-بررسی سوم به Chrome نیاز دارد و برای اجرای محلی در نظر گرفته شده است.
+هر سه بررسی، هر دو build و تست Playwright دسکتاپ/Android در CI اجرا می‌شوند (`.github/workflows/ci.yml`).
 
 ---
 
@@ -158,6 +156,8 @@ My-Class-Track/
 ├─ tools/
 │  ├─ check-project.mjs    بررسی ساختار، سینتکس، پیش‌کش و گردش داده
 │  ├─ check-html.mjs       بررسی تگ‌های PWA و manifest
+│  ├─ check-security.mjs   تست مجوزها، هویت محلی و قفل PIN
+│  ├─ playwright-smoke.mjs تست مرورگر دسکتاپ و Android Pixel 7
 │  ├─ browser.mjs          یافتن Chrome و ماژول مرورگر برای ابزارهای محلی
 │  ├─ smoke.mjs            تست مرورگر واقعی با Chrome
 │  ├─ screenshot.mjs       گرفتن اسکرین‌شات از صفحات
@@ -194,7 +194,7 @@ My-Class-Track/
 ## فناوری‌ها
 
 - **بدون فریم‌ورک و بدون Build** — جاوااسکریپت خالص با ES Modules
-- **بدون node_modules** — تنها وابستگی، فونت Vazirmatn از CDN است که در نبود اینترنت به فونت سیستمی برمی‌گردد
+- **بدون node_modules و وابستگی runtime** — فونت‌ها از پشته فونت سیستمی آفلاین استفاده می‌کنند
 - **بدون بک‌اند** — همه داده‌ها و حساب‌های اپراتور در `localStorage` همین دستگاه می‌مانند؛ نشست با بارگذاری مجدد بسته می‌شود
 - **PWA** — قابل نصب روی اندروید و کارکرد کامل آفلاین
 - **تقویم شمسی** — پیاده‌سازی مستقل الگوریتم jalaali با ۱۶ تست داخلی
@@ -224,8 +224,8 @@ node tools/check-project.mjs
 # بررسی تگ‌های PWA در index.html و manifest
 node tools/check-html.mjs
 
-# تست مرورگر واقعی (نیازمند Chrome نصب‌شده)
-node tools/smoke.mjs
+# تست Playwright دسکتاپ و Android Pixel 7 (Playwright/Chromium فقط برای توسعه و CI)
+node tools/playwright-smoke.mjs
 
 # ساخت بسته قابل‌حمل ZIP
 python build-portable.py
@@ -261,7 +261,7 @@ python build-portable.py
 - Backup and restore of all data as JSON, with two-step confirmation for destructive actions
 - Installable on Android and fully functional offline — no backend, no dependencies, no build step
 
-**Quality gates**: `tools/check-project.mjs` (structure, syntax, precache integrity, calendar self-test and a full data round-trip against an in-memory storage shim), `tools/check-html.mjs` (PWA markup) and `tools/smoke.mjs` (a real-Chrome end-to-end pass). The first two run on every push and pull request via GitHub Actions.
+**Quality gates**: `tools/check-project.mjs`, `tools/check-html.mjs`, `tools/check-security.mjs`, single-file and portable builds, and `tools/playwright-smoke.mjs` on desktop plus Android Pixel 7. All run in GitHub Actions on pushes and pull requests.
 
 **Tech**: vanilla JavaScript (ES modules), modern CSS with light/dark themes, service worker with a versioned cache, and a dependency-free Jalali calendar implementation with 16 built-in correctness tests.
 
