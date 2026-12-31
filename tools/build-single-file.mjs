@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(ROOT, 'dist');
-const VERSION = '1.6.2';
+const VERSION = '1.6.3';
 
 /** Entry last: everything it needs must already be registered. */
 const MODULES = [
