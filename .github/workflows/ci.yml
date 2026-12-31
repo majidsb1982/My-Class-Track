@@ -59,3 +59,12 @@ jobs:
 
       - name: Desktop and Android-mobile viewport smoke tests
         run: node tools/playwright-smoke.mjs
+
+      - name: Upload browser failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-smoke-failures
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
