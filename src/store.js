@@ -6,6 +6,7 @@
 import {
   todayJalali, toJalali, addJalaliDays, jalaliDiffDays, jalaliMonthLength,
 } from './jalali.js';
+import { requirePermission, recordAudit, getAuditLog, updateOperatorPermissions as updateOperatorPermissionsLocal, deactivateOperator as deactivateOperatorLocal } from './security.js';
 
 /* ---------- Config ---------- */
 
@@ -217,8 +218,10 @@ export function subscribe(fn) {
 
 /** Commit a mutation: persist + notify. */
 function commit(type, extra = {}) {
-  persist();
+  const saved = persist();
+  if (saved) recordAudit(type, extra.id || '');
   emit({ type, ...extra });
+  return saved;
 }
 
 /* ---------- Helpers ---------- */
@@ -269,6 +272,7 @@ export function getPeriods() {
  * @returns {{ok:boolean, id:string}}
  */
 export function startNewPeriod(roleAssignments) {
+  if (!requirePermission('members')) return { ok: false, error: 'permission-denied' };
   load();
   const today = todayJalali();
   const entries = roleAssignments instanceof Map
@@ -304,6 +308,7 @@ export function startNewPeriod(roleAssignments) {
  * @returns {{ok:boolean, id?:string, errors?:Object}}
  */
 export function saveMember(input) {
+  if (!requirePermission('members')) return { ok: false, error: 'permission-denied' };
   load();
   const errors = validateMember(input);
   if (Object.keys(errors).length) return { ok: false, errors };
@@ -337,6 +342,7 @@ export function saveMember(input) {
 
 /** Deactivate (soft-delete) a member so history stays intact. */
 export function archiveMember(id) {
+  if (!requirePermission('members')) return false;
   load();
   const m = data.members.find((x) => x.id === id);
   if (!m) return false;
@@ -345,8 +351,20 @@ export function archiveMember(id) {
   return true;
 }
 
+/** Restore a deactivated member without changing its stable identity or history. */
+export function restoreMember(id) {
+  if (!requirePermission('members')) return false;
+  load();
+  const member = data.members.find((item) => item.id === id);
+  if (!member || member.active !== false) return false;
+  member.active = true;
+  commit('member:restore', { id });
+  return true;
+}
+
 /** Permanently remove a member. */
 export function deleteMember(id) {
+  if (!requirePermission('members')) return false;
   load();
   const before = data.members.length;
   data.members = data.members.filter((m) => m.id !== id);
@@ -378,6 +396,7 @@ export function findSessionByDate(jy, jm, jd) {
  * @returns {{id:string, jy:number, jm:number, jd:number, slots:Object}}
  */
 export function ensureSession(jy, jm, jd) {
+  if (!requirePermission('attendance')) return null;
   load();
   let session = data.sessions.find((s) => s.jy === jy && s.jm === jm && s.jd === jd);
   if (!session) {
@@ -412,6 +431,7 @@ export function getSession(id) {
  * @param {Object} entry { status, lateTime, note, voice }
  */
 export function setAttendance(sessionId, slot, memberId, entry) {
+  if (!requirePermission('attendance')) return false;
   load();
   const session = data.sessions.find((s) => s.id === sessionId);
   if (!session) return { ok: false, errors: { session: 'جلسه پیدا نشد.' } };
@@ -555,6 +575,7 @@ export function findPhoneOwner(phone, exceptId = null) {
 /* ---------- Class schedule ---------- */
 
 export function saveScheduleEntry(entry) {
+  if (!requirePermission('settings')) return { ok: false, error: 'permission-denied' };
   load();
   const errors = {};
   const input = entry || {};
@@ -582,6 +603,7 @@ export function saveScheduleEntry(entry) {
 }
 
 export function deleteScheduleEntry(id) {
+  if (!requirePermission('settings')) return false;
   load();
   const before = data.classSchedule.length;
   data.classSchedule = data.classSchedule.filter((c) => c.id !== id);
@@ -686,6 +708,7 @@ export function getUpcomingEvents(days = 30, from = new Date()) {
  * @returns {{ok:boolean, id?:string, errors?:Object}}
  */
 export function saveEvent(input) {
+  if (!requirePermission('events')) return { ok: false, error: 'permission-denied' };
   load();
   const errors = {};
   const entry = input || {};
@@ -730,6 +753,7 @@ export function saveEvent(input) {
 }
 
 export function deleteEvent(id) {
+  if (!requirePermission('events')) return false;
   load();
   const before = data.events.length;
   data.events = data.events.filter((e) => e.id !== id);
@@ -763,6 +787,7 @@ export function getReminder(id) {
  * @returns {{ok:boolean, id?:string, errors?:Object}}
  */
 export function saveReminder(input) {
+  if (!requirePermission('reminders')) return { ok: false, error: 'permission-denied' };
   load();
   const errors = {};
   const title = String(input?.title || '').trim();
@@ -793,6 +818,7 @@ export function saveReminder(input) {
 
 /** Mark a reminder as done (or bring it back). */
 export function setReminderDone(id, done = true) {
+  if (!requirePermission('reminders')) return false;
   load();
   const r = data.reminders.find((x) => x.id === id);
   if (!r) return false;
@@ -802,6 +828,7 @@ export function setReminderDone(id, done = true) {
 }
 
 export function deleteReminder(id) {
+  if (!requirePermission('reminders')) return false;
   load();
   const before = data.reminders.length;
   data.reminders = data.reminders.filter((r) => r.id !== id);
@@ -822,6 +849,7 @@ export function getDueReminders(now = new Date()) {
 
 /** Record that a reminder was announced, so it never fires twice. */
 export function markReminderFired(id, at = new Date()) {
+  if (!requirePermission('reminders')) return false;
   load();
   const r = data.reminders.find((x) => x.id === id);
   if (!r) return false;
@@ -910,6 +938,7 @@ export function getPayments(sessionId) {
  * @param {Object} input { sessionId, memberId, paid, dateJy, note }
  */
 export function savePayment(input) {
+  if (!requirePermission('payment')) return { ok: false, error: 'permission-denied' };
   load();
   const errors = {};
   const entry = input || {};
@@ -963,6 +992,7 @@ export function getHomeworks() {
 }
 
 export function saveHomework(input) {
+  if (!requirePermission('homework')) return { ok: false, error: 'permission-denied' };
   load();
   const errors = {};
   const entry = input || {};
@@ -987,6 +1017,7 @@ export function saveHomework(input) {
 }
 
 export function deleteHomework(id) {
+  if (!requirePermission('homework')) return false;
   load();
   const before = data.homeworks.length;
   data.homeworks = data.homeworks.filter((h) => h.id !== id);
@@ -1011,11 +1042,31 @@ export { todayJalali };
 
 /* ---------- Backup / restore ---------- */
 
-/** Full data export as a plain object. */
-export function exportData() {
-  load();
-  return clone(data);
+/** Export a redacted backup; private notes and identity secrets never leave local storage. */
+function redactExport(value) {
+  if (Array.isArray(value)) return value.map(redactExport);
+  if (!isRecord(value)) return value;
+  const out = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (/(note|pin|password|secret|salt|credential|token|apikey|voice)/i.test(key)) continue;
+    out[key] = redactExport(child);
+  }
+  return out;
 }
+export function exportData() {
+  if (!requirePermission('backup')) return { error: 'permission-denied' };
+  load();
+  return { ...redactExport(clone(data)), audit: getAuditLog() };
+}
+export function updateOperatorPermissions(operatorId, permissions) {
+  if (!requirePermission('settings')) return false;
+  return updateOperatorPermissionsLocal(operatorId, permissions);
+}
+export function deactivateOperator(operatorId) {
+  if (!requirePermission('settings')) return false;
+  return deactivateOperatorLocal(operatorId);
+}
+
 
 /**
  * Validate a backup payload structure.
@@ -1050,6 +1101,9 @@ export function validateBackup(payload) {
     }
   }
   if (payload.version == null) warnings.push('نسخه فایل مشخص نیست؛ تلاش برای مهاجرت انجام می‌شود.');
+  else if (!Number.isInteger(payload.version) || payload.version < 1) errors.push('نسخه فایل پشتیبان نامعتبر است.');
+  else if (payload.version > SCHEMA_VERSION) errors.push('این فایل پشتیبان متعلق به نسخه جدیدتری از برنامه است.');
+  if (Array.isArray(payload.audit) || payload.operators || payload.security) warnings.push('اطلاعات هویت و ممیزیِ داخل فایل وارد نمی‌شوند؛ نشست و حساب‌های محلی حفظ خواهند شد.');
   return { ok: errors.length === 0, errors, warnings };
 }
 
@@ -1058,21 +1112,30 @@ export function validateBackup(payload) {
  * @returns {{ok:boolean, errors?:string[]}}
  */
 export function importData(payload) {
+  if (!requirePermission('backup')) return { ok: false, errors: ['permission-denied'] };
   const check = validateBackup(payload);
   if (!check.ok) return { ok: false, errors: check.errors };
-  data = migrate(payload);
+  const safePayload = { ...payload };
+  delete safePayload.audit;
+  delete safePayload.operators;
+  delete safePayload.security;
+  data = migrate(safePayload);
   loaded = true;
-  persist();
+  if (!persist()) return { ok: false, errors: ['ذخیره‌سازی بازیابی ناموفق بود.'] };
+  recordAudit('data:import');
   emit({ type: 'data:import' });
   return { ok: true };
 }
 
 /** Wipe all data back to defaults. */
 export function clearAll() {
+  if (!requirePermission('backup')) return false;
   data = createDefaultData();
   loaded = true;
-  persist();
+  if (!persist()) return false;
+  recordAudit('data:clear');
   emit({ type: 'data:clear' });
+  return true;
 }
 
 export default {
@@ -1130,4 +1193,7 @@ export default {
   validateBackup,
   importData,
   clearAll,
+  restoreMember,
+  updateOperatorPermissions,
+  deactivateOperator,
 };

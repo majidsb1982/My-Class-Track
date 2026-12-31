@@ -18,6 +18,7 @@ import { renderHomework } from './pages/homework.js';
 import { renderHome } from './pages/home.js';
 import { renderReminders, startReminderScheduler } from './reminders.js';
 import { renderEvents } from './pages/events.js';
+import { hasManager, initializeManager, login, hasPermission } from './security.js';
 
 /* ---------- Routes ---------- */
 
@@ -76,6 +77,8 @@ function buildNav() {
   if (!nav) return;
   clear(nav);
   ROUTES.forEach((route) => {
+    const permission = route.id === 'home' ? '' : route.id;
+    if (permission && !hasPermission(permission)) return;
     const link = el('button', {
       type: 'button',
       class: 'nav-link',
@@ -116,7 +119,10 @@ function renderRoute(routeId, { keepOptions = false } = {}) {
   const page = main.firstElementChild;
 
   const renderPage = PAGES[route.id];
-  if (renderPage) renderPage(page, { navigate, ...routeOptions });
+  const permission = route.id === 'home' ? '' : route.id;
+  if (permission && !hasPermission(permission)) {
+    page.append(el('section', { class: 'card' }, [el('h2', { class: 'card__title' }, 'دسترسی محدود است'), el('p', { class: 'muted' }, 'این حساب برای این بخش مجوز ندارد.')]));
+  } else if (renderPage) renderPage(page, { navigate, ...routeOptions });
   if (!keepOptions) routeOptions = {};
 
   setActiveNav(route.id);
@@ -230,15 +236,40 @@ function reportSelfTest() {
   }
 }
 
+/* ---------- Local operator access ---------- */
+async function ensureLocalOperatorSession() {
+  if (!hasManager()) {
+    const name = window.prompt('راه‌اندازی مدیر اول\nنام مدیر:'); if (name === null) return false;
+    const pin = window.prompt('یک رمز عددی ۴ تا ۱۲ رقمی برای مدیر انتخاب کنید:'); if (pin === null) return false;
+    const confirmPin = window.prompt('رمز را دوباره وارد کنید:');
+    if (pin !== confirmPin) { window.alert('رمزها یکسان نیستند.'); return false; }
+    const ok = await initializeManager(name, pin);
+    if (!ok) window.alert('راه‌اندازی انجام نشد. نام و رمز عددی معتبر وارد کنید.');
+    return ok;
+  }
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const name = window.prompt('ورود مدیر/اپراتور محلی\nنام حساب:'); if (name === null) return false;
+    const pin = window.prompt('رمز عددی حساب:'); if (pin === null) return false;
+    if (await login(name, pin)) return true;
+    window.alert('نام حساب یا رمز نادرست است.');
+  }
+  return false;
+}
+function renderAccessRequired() {
+  const main = document.getElementById('main-content'); if (!main) return; clear(main);
+  main.append(el('section', { class: 'card' }, [el('h2', { class: 'card__title' }, 'دسترسی محلی قفل است'), el('p', { class: 'muted' }, 'برای حفاظت از اطلاعات، برنامه بدون نشست معتبر مدیر یا اپراتور باز نمی‌شود.'), el('button', { type: 'button', class: 'btn btn--primary', onclick: () => window.location.reload() }, 'ورود دوباره')]));
+}
+
 /* ---------- Bootstrap ---------- */
 
-function init() {
+async function init() {
   applyTheme(getTheme());
   applyFontSize(getFontSize());
   hydrateStaticIcons();
   updateThemeButton();
 
   loadStore();
+  if (!await ensureLocalOperatorSession()) { renderAccessRequired(); return; }
   // Re-render the current page whenever stored data changes — but never while a
   // full-screen mode (door / timer) owns the screen, since it manages itself.
   subscribeStore(() => {
@@ -279,7 +310,7 @@ function init() {
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', init, { once: true });
+  document.addEventListener('DOMContentLoaded', () => { init(); }, { once: true });
 } else {
   init();
 }

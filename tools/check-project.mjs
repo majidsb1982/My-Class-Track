@@ -13,8 +13,8 @@ const bad = (m) => { console.log(`  FAIL  ${m}`); failures += 1; };
 console.log('\n1. Required files');
 for (const f of [
   'index.html', 'offline.html', 'manifest.webmanifest', 'sw.js',
-  'README.md', 'CHANGELOG.md', 'AGENTS.md', 'PROJECT_REPORT.md',
-  'src/styles.css', 'src/jalali.js', 'src/store.js', 'src/ui.js',
+  'README.md', 'CHANGELOG.md', 'AGENTS.md', 'ROADMAP.md', 'PROJECT_REPORT.md',
+  'src/styles.css', 'src/jalali.js', 'src/security.js', 'src/store.js', 'src/ui.js',
   'src/reports.js', 'src/timer.js', 'src/app.js', 'src/prefs.js',
   'src/media.js', 'src/reminders.js',
   'src/pages/home.js', 'src/pages/attendance.js', 'src/pages/door.js',
@@ -34,7 +34,7 @@ for (const f of [
 
 console.log('\n2. Module syntax');
 for (const f of [
-  'src/jalali.js', 'src/store.js', 'src/ui.js', 'src/reports.js', 'src/timer.js',
+  'src/jalali.js', 'src/security.js', 'src/store.js', 'src/ui.js', 'src/reports.js', 'src/timer.js',
   'src/app.js', 'src/prefs.js', 'src/media.js', 'src/reminders.js',
   'src/pages/home.js', 'src/pages/attendance.js', 'src/pages/door.js',
   'src/pages/payment.js', 'src/pages/homework.js', 'src/pages/members.js',
@@ -64,7 +64,7 @@ else {
 }
 
 console.log('\n4. Every app module is precached');
-const appModules = ['src/app.js', 'src/ui.js', 'src/jalali.js', 'src/store.js',
+const appModules = ['src/app.js', 'src/ui.js', 'src/jalali.js', 'src/security.js', 'src/store.js',
   'src/timer.js', 'src/reports.js', 'src/prefs.js', 'src/media.js', 'src/reminders.js',
   'src/pages/home.js', 'src/pages/attendance.js',
   'src/pages/door.js', 'src/pages/payment.js', 'src/pages/homework.js',
@@ -104,6 +104,8 @@ try {
       removeItem: (k) => mem.delete(k),
     };
     const s = await import('./src/store.js');
+    const security = await import('./src/security.js');
+    await security.initializeManager('test-admin', String.fromCharCode(49, 50, 51, 52));
     s.load();
     const a = s.saveMember({ name: 'علی', phone: '۰۹۱۲۳۴۵۶۷۸۹', roles: ['attendance'], birth: { jy: 1400, jm: 1, jd: 31 } });
     const b = s.saveMember({ name: 'مریم', roles: ['payment'], birth: { jy: 1399, jm: 12, jd: 30 } });
@@ -400,6 +402,14 @@ try {
   ok(`store round-trip ${out}`);
 } catch (e) {
   bad(`store round-trip failed: ${String(e.stderr || e.stdout || e).slice(0, 300)}`);
+}
+
+console.log('\n5c. Local identity and permission regressions');
+try {
+  const out = execFileSync(process.execPath, ['tools/check-security.mjs'], { cwd: ROOT, stdio: 'pipe' }).toString().trim();
+  ok(out);
+} catch (e) {
+  bad(`security regressions failed: ${String(e.stderr || e.stdout || e).slice(0, 300)}`);
 }
 
 console.log('\n6. Manifest sanity');
