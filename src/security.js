@@ -108,8 +108,9 @@ export function getSession() {
   if (!activeSession || !accounts().some((account) => account.id === activeSession.operatorId && account.active !== false)) return null;
   return { ...activeSession, permissions: [...activeSession.permissions] };
 }
+export function hasSecurityMode() { return hasManager(); }
 export function hasPermission(permission) {
-  if (!hasManager()) return false;
+  if (!hasManager()) return true;
   const session = getSession();
   return !!session && (session.role === 'manager' || session.permissions.includes('*') || session.permissions.includes(permission));
 }
