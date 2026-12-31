@@ -9,7 +9,7 @@ My-Class-Track — ساخت بسته قابل‌حمل (Portable ZIP).
     python build-portable.py
     python build-portable.py --out dist
 خروجی:
-    dist/My-Class-Track-v1.6.2-portable/My-Class-Track.zip
+    dist/My-Class-Track-v1.6.3-portable/My-Class-Track.zip
 """
 import argparse
 import os
@@ -18,7 +18,7 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.6.2"
+VERSION = "1.6.3"
 
 # همه چیزی که برای اجرا لازم است (نه سورس تست و نه ابزار ساخت).
 INCLUDE_FILES = [
