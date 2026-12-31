@@ -163,6 +163,7 @@ async function runViewport(name, contextOptions) {
 
     await page.evaluate(async () => {
       const security = await import('/src/security.js');
+      if (!await security.initializeManager('SmokeManager', '4826')) throw new Error('Manager security opt-in failed');
       if (!await security.createOperator('PaymentOnly', '6382', ['payment'])) throw new Error('payment operator setup failed');
       security.logout();
       localStorage.setItem('__mctPrompts', JSON.stringify(['PaymentOnly', '6382']));
