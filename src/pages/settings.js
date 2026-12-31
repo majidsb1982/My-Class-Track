@@ -8,7 +8,7 @@ import {
 } from '../ui.js';
 import { getSchedule, saveScheduleEntry, deleteScheduleEntry, getSessions, exportData, validateBackup, importData, clearAll } from '../store.js';
 import { WEEKDAY_NAMES, toPersianDigits, formatTime, formatJalali, todayJalali } from '../jalali.js';
-import { getTheme, getFontSize, setPrefs, applyTheme, applyFontSize } from '../prefs.js';
+import { getTheme, getFontSize, getAccentColor, setPrefs, applyTheme, applyAccentColor, applyFontSize } from '../prefs.js';
 import { paymentsCsv, downloadCsv, openReport, fileStamp } from '../reports.js';
 import { getSession, listOperators, createOperator, PERMISSIONS, getAuditLog, logout } from '../security.js';
 import { updateOperatorPermissions, deactivateOperator } from '../store.js';
@@ -200,17 +200,33 @@ function renderAppearanceCard() {
 
   // Theme segmented control — the same store + applier the header toggle uses,
   // so switching here keeps the header button's aria-pressed state in sync.
-  const currentTheme = document.documentElement.dataset.theme || 'light';
+  const currentTheme = getTheme();
   card.append(el('div', { class: 'field' }, [
     el('span', { class: 'field__label' }, 'تم'),
     segmented([
       { key: 'light', label: 'روشن' },
       { key: 'dark', label: 'تیره' },
+      { key: 'system', label: 'سیستم' },
     ], currentTheme, (key) => {
       setPrefs({ theme: key });
       applyTheme(key);
       document.dispatchEvent(new CustomEvent('mct:theme-change'));
-      toast(key === 'dark' ? 'تم تیره فعال شد.' : 'تم روشن فعال شد.', 'info', 1400);
+      toast(key === 'system' ? 'تم دستگاه فعال شد.' : key === 'dark' ? 'تم تیره فعال شد.' : 'تم روشن فعال شد.', 'info', 1400);
+    }),
+  ]));
+
+  // Fixed accent presets are validated and persisted locally.
+  card.append(el('div', { class: 'field' }, [
+    el('span', { class: 'field__label' }, 'رنگ تأکیدی'),
+    segmented([
+      { key: 'violet', label: 'بنفش' },
+      { key: 'blue', label: 'آبی' },
+      { key: 'teal', label: 'سبزآبی' },
+      { key: 'rose', label: 'رز' },
+    ], getAccentColor(), (key) => {
+      setPrefs({ accent: key });
+      applyAccentColor(key);
+      toast('رنگ تأکیدی ذخیره شد.', 'success', 1400);
     }),
   ]));
 
