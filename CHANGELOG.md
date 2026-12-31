@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.3] — 2026-12-31
+
+- Harden direct-route, member-read and CSV permissions; allow payment-only operators to open payment sessions safely.
+- Persist failed PIN attempts and progressive cooldowns across reloads.
+- Keep birthday picker years available from Jalali 1300 through the current year; add older-birth regression coverage.
+- Verify service-worker/build version parity and expand CI security, build and desktop/Android browser checks.
+- Refresh project guidance and file tree; remove obsolete CDN font references and duplicate calendar documentation.
+
 ## [1.6.2] — 2026-12-31
 
 - Add offline Manager/operator identity with PBKDF2-derived PIN verification and per-load sessions.
