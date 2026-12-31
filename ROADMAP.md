@@ -1,6 +1,6 @@
 # My-Class-Track — Prioritized Roadmap
 
-This roadmap consolidates valuable future ideas and unfinished work found in the reference repositories `MCT` and `Mctgem`. Items implemented in Phase 1 are marked as such; remaining P2/P3 items are not part of this PR.
+This roadmap consolidates valuable future ideas and unfinished work found in the reference repositories `MCT` and `Mctgem`. Phase 1–3 delivery is recorded below; remaining P2/P3 work is explicitly separated.
 
 ## P1 — Identity, authorization and data safety
 
@@ -10,6 +10,14 @@ This roadmap consolidates valuable future ideas and unfinished work found in the
 4. **Sanitized administrative audit.** Record actor/action/time without PINs, credentials or private notes; restrict audit visibility to Manager. **Implemented locally.** Sources: [MCT PR #119](https://github.com/majidsb1982/MCT/pull/119), [MCT PR #135](https://github.com/majidsb1982/MCT/pull/135), [MCT human-centered plan, Task 4](https://github.com/majidsb1982/MCT/blob/main/docs/plans/2026-12-08-human-centered-workflows.md).
 5. **Controlled bulk member selection and permission updates.** **Completed in Phase 2:** multi-select, select-all, selected count, clear selection, role replacement confirmation, action-handler authorization and sanitized audit event. Source: [MCT PR #79](https://github.com/majidsb1982/MCT/pull/79).
 6. **Hardened backup/import and migration.** Reject malformed/future schema payloads, never import operator identity from backup, and redact private notes/secrets from exports. **Phase 1 foundation implemented.** Sources: [MCT PR #135](https://github.com/majidsb1982/MCT/pull/135), [MCT README](https://github.com/majidsb1982/MCT/blob/main/README.md), [MCT ADR 0001](https://github.com/majidsb1982/MCT/blob/main/specs/adr/0001-localstorage-persistence-and-migration.md).
+
+## Phase 3 — Appearance and mobile usability
+
+- **Visual/UX polish:** refined cards, spacing, buttons, Light/Dark contrast and Persian system-font stack. No remote font dependency; PWA and single-file builds remain offline-capable.
+- **Appearance preferences:** Light / Dark / System, four validated accent presets and three font scales. Preferences remain local, backward-compatible and safely default when stored data is malformed.
+- **Android usability:** safe-area spacing, RTL-aware layout, touch targets, narrow-screen overflow and scrollable dialogs. No automatic focus was added to page loads.
+- **Regression coverage:** Playwright checks preference persistence and System theme behavior on desktop and Android Pixel 7.
+- **Status:** Phase 3 completed in this PR.
 
 ## P2 — Human workflows and usability
 
@@ -25,10 +33,10 @@ This roadmap consolidates valuable future ideas and unfinished work found in the
 1. **Online member portal.** Members see only their own permitted profile, attendance, payments and assignments; never other members' records or staff notes. Sources: [MCT continuation §2.2 and Phase 4](https://github.com/majidsb1982/MCT/blob/main/docs/CONTINUATION.md), [Mctgem Architecture](https://github.com/majidsb1982/Mctgem/blob/main/docs/ARCHITECTURE.md).
 2. **Controlled private messaging and groups.** Explicit grants for membership/sending, notifications, files, polls, moderation/reporting and auditable administrative access. Source: [MCT continuation §2.3 and Phase 3](https://github.com/majidsb1982/MCT/blob/main/docs/CONTINUATION.md).
 3. **Backend and multi-device synchronization.** Server-side auth and authorization on every read/write, transport encryption, concurrent-edit conflict handling, retention/deletion policy and privacy review. Sources: [MCT continuation, Phase 4](https://github.com/majidsb1982/MCT/blob/main/docs/CONTINUATION.md), [Mctgem Architecture, Synchronization roadmap](https://github.com/majidsb1982/Mctgem/blob/main/docs/ARCHITECTURE.md).
-4. **Visual refresh and technology migration.** Mctgem's visual refresh/design-token ideas can inform future UI work. Its React/TypeScript/Vite/Tailwind stack is explicitly not a migration target under the canonical Vanilla JS/no-runtime-dependency constraint. Sources: [Mctgem PR #1](https://github.com/majidsb1982/Mctgem/pull/1), [Mctgem README, Architecture](https://github.com/majidsb1982/Mctgem/blob/main/README.md).
+4. **Technology migration.** React/TypeScript/Vite/Tailwind remains out of scope under the canonical Vanilla JS/no-runtime-dependency constraint. Phase 3 visual refresh is complete; any future migration requires a separate architecture decision. Sources: [Mctgem PR #1](https://github.com/majidsb1982/Mctgem/pull/1), [Mctgem README, Architecture](https://github.com/majidsb1982/Mctgem/blob/main/README.md).
 
 ## Execution boundaries
 
-- Phase 1 established local identity, permissions, lifecycle, audit and backup safety. Phase 2 completes controlled bulk member role changes and adds desktop/Android viewport browser regression coverage.
+- Phase 1 established local identity, permissions, lifecycle, audit and backup safety; Phase 2 completed controlled bulk member role changes and desktop/Android browser coverage; Phase 3 completed appearance preferences, offline-first typography and mobile UX polish.
 - `MCT` and `Mctgem` remain read-only reference sources.
 - Local operator identity protects only this browser/device; it is not a substitute for server-side authentication/authorization in a future online product.

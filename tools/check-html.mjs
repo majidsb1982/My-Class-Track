@@ -42,6 +42,8 @@ let app;
 let home;
 let members;
 let store;
+let prefs;
+let settings;
 try {
   html = readFileSync(resolve(ROOT, "index.html"), "utf8");
   manifestRaw = readFileSync(resolve(ROOT, "manifest.webmanifest"), "utf8");
@@ -58,6 +60,8 @@ try {
   home = readFileSync(resolve(ROOT, "src/pages/home.js"), "utf8");
   members = readFileSync(resolve(ROOT, "src/pages/members.js"), "utf8");
   store = readFileSync(resolve(ROOT, "src/store.js"), "utf8");
+  prefs = readFileSync(resolve(ROOT, "src/prefs.js"), "utf8");
+  settings = readFileSync(resolve(ROOT, "src/pages/settings.js"), "utf8");
 } catch (err) {
   console.error("✖ فایل‌های پروژه خوانده نشد:", err.message);
   process.exit(1);
@@ -78,6 +82,13 @@ expect("bulk member screen exposes select-all control", members, "انتخاب �
 expect("bulk member screen exposes clear-selection control", members, "پاک‌کردن انتخاب");
 expect("bulk member screen calls store action", members, /bulkUpdateMemberRoles\(ids, roles\)/);
 expect("bulk role action enforces members permission", store, /export function bulkUpdateMemberRoles\(memberIds, roles\) \{[\s\S]*?requirePermission\('members'\)/);
+expect("preferences support System theme", prefs, /VALID_THEMES = \["light", "dark", "system"\]/);
+expect("preferences validate accent presets", prefs, /VALID_ACCENTS = \["violet", "blue", "teal", "rose"\]/);
+expect("settings expose System theme and accent controls", settings, /key: 'system'[\s\S]*?رنگ تأکیدی/);
+expect("font loading is offline-first", styles, !/https?:\/\/(?:cdn\.)?jsdelivr\.net|fonts\.googleapis\.com/i.test(styles));
+expect("safe-area and scroll protections exist", styles, /env\(safe-area-inset-bottom[\s\S]*?overscroll-behavior: contain/);
+expect("interactive controls meet touch minimum", styles, /--touch-min: 46px/);
+
 
 /* ---------- index.html head ---------- */
 expect('html lang="fa"', html, /<html[^>]*\blang="fa"/);

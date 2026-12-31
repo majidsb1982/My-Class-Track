@@ -94,6 +94,34 @@ async function runViewport(name, contextOptions) {
     }, ids);
     assert.match(await page.locator('.bulk-member-count').innerText(), /۰/, 'successful bulk update clears selection');
 
+    // Appearance settings follow the OS in System mode and persist locally.
+    await page.getByRole('button', { name: 'تنظیمات', exact: true }).click();
+    const themeGroup = page.locator('.field').filter({ hasText: 'تم' }).first();
+    await themeGroup.getByRole('radio', { name: 'سیستم' }).click();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    const accentGroup = page.locator('.field').filter({ hasText: 'رنگ تأکیدی' }).first();
+    await accentGroup.getByRole('radio', { name: 'سبزآبی' }).click();
+    const fontGroup = page.locator('.field').filter({ hasText: 'اندازه فونت' }).first();
+    await fontGroup.getByRole('radio', { name: 'بزرگ' }).click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), 'teal', 'accent applies immediately');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.fontsize), 'large', 'font scale applies immediately');
+    const savedPrefs = await page.evaluate(() => JSON.parse(localStorage.getItem('mct:prefs')));
+    assert.equal(savedPrefs.theme, 'system', 'System preference is persisted');
+    assert.equal(savedPrefs.accent, 'teal', 'accent preference is persisted');
+    assert.equal(savedPrefs.fontSize, 'large', 'font size preference is persisted');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.nav-link[data-route="home"]', { timeout: 15000 });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark'
+      && document.documentElement.dataset.accent === 'teal'
+      && document.documentElement.dataset.fontsize === 'large');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mct:prefs'))), savedPrefs,
+      'appearance settings survive reload');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'light',
+      { timeout: 5000 });
+
+    await page.getByRole('button', { name: 'اعضا', exact: true }).click();
     const search = page.getByRole('searchbox', { name: 'جستجوی اعضا' });
     await search.focus();
     assert.equal(await search.evaluate((node) => document.activeElement === node), true,
@@ -107,7 +135,7 @@ async function runViewport(name, contextOptions) {
     assert.equal(afterHome.home, true, 'Home welcome screen returns');
     assert.equal(afterHome.editableFocus, false, 'Home navigation does not retain soft-keyboard focus');
     assert.deepEqual(errors, [], 'no browser page errors');
-    console.log(`PASS ${name}: Home focus, member selection, bulk roles, and navigation`);
+    console.log(`PASS ${name}: Home focus, bulk roles, appearance persistence, System theme, and navigation`);
   } catch (error) {
     failures += 1;
     try { await page.screenshot({ path: join(resultsDir, `${name}-failure.png`), fullPage: true }); } catch {}
