@@ -38,6 +38,15 @@ jobs:
       - name: PWA markup assertions
         run: node tools/check-html.mjs
 
+      - name: Security and permission regressions
+        run: node tools/check-security.mjs
+
+      - name: Build single-file app
+        run: node tools/build-single-file.mjs
+
+      - name: Build portable ZIP
+        run: python3 build-portable.py
+
   browser:
     name: Playwright desktop and Android viewport
     runs-on: ubuntu-24.04
