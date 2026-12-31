@@ -107,10 +107,19 @@ function currentRouteFromHash() {
 
 /* ---------- Rendering ---------- */
 
-function renderRoute(routeId, { keepOptions = false } = {}) {
+function renderRoute(routeId, { keepOptions = false, focusMain = false } = {}) {
   const main = document.getElementById('main-content');
   if (!main) return;
   const route = ROUTES.find((r) => r.id === routeId) || ROUTES[0];
+
+  // Android browsers can retain a soft keyboard when a focused field is
+  // removed during a route change. Home has no editable controls, so blur any
+  // outgoing field and never programmatically focus the Home welcome screen.
+  const active = document.activeElement;
+  if (route.id === 'home' && active && main.contains(active)
+    && active.matches('input, textarea, select, [contenteditable="true"]')) {
+    active.blur();
+  }
 
   // Let the outgoing page release timers/listeners before its DOM disappears.
   main.dispatchEvent(new CustomEvent('mct:destroy', { bubbles: true }));
@@ -129,7 +138,7 @@ function renderRoute(routeId, { keepOptions = false } = {}) {
   document.title = `${route.title} — My-Class-Track`;
   const status = document.getElementById('route-status');
   if (status) status.textContent = `صفحه ${route.title} باز شد`;
-  main.focus({ preventScroll: true });
+  if (focusMain && route.id !== 'home') main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
@@ -141,7 +150,7 @@ function navigate(routeId, options) {
   routeOptions = options || {};
   lastNavigateTarget = target;
   if (currentRouteFromHash() === target) {
-    renderRoute(target);
+    renderRoute(target, { focusMain: true });
     return;
   }
   location.hash = `#/${target}`;
@@ -294,7 +303,7 @@ async function init() {
   // are consumed once. A hashchange triggered BY navigate() must keep them.
   window.addEventListener('hashchange', () => {
     const hashChangedByNavigate = location.hash.startsWith(`#/${lastNavigateTarget}`);
-    renderRoute(currentRouteFromHash(), { keepOptions: hashChangedByNavigate });
+    renderRoute(currentRouteFromHash(), { keepOptions: hashChangedByNavigate, focusMain: true });
   });
   renderRoute(currentRouteFromHash());
 
