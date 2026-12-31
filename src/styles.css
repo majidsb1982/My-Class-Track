@@ -1766,7 +1766,6 @@ body {
 /* Phase 3: narrow screens, safe areas and consistent touch affordances. */
 button, .nav-link, .filter-chip, .segmented__item, .date-trigger, summary { touch-action: manipulation; }
 .segmented__item, .btn--sm, .filter-chip { min-height: var(--touch-min); }
-.app-header { padding-inline-start: max(var(--space-4), env(safe-area-inset-left, 0px)); padding-inline-end: max(var(--space-4), env(safe-area-inset-right, 0px)); }
 @media (max-width: 380px) {
   .app-main { padding-inline: var(--space-3); }
   .card { padding: var(--space-4); }
