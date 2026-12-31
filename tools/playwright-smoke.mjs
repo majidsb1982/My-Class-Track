@@ -98,9 +98,10 @@ async function runViewport(name, contextOptions) {
     await search.focus();
     assert.equal(await search.evaluate((node) => document.activeElement === node), true,
       'explicit user focus on search input remains supported');
-    await page.getByRole('button', { name: 'خانه' }).click();
+    await page.getByRole('button', { name: 'خانه', exact: true }).click();
+    await page.waitForFunction(() => document.title.startsWith('خانه'), { timeout: 5000 });
     const afterHome = await page.evaluate(() => ({
-      home: document.querySelector('.page-title')?.textContent.trim() === 'خانه',
+      home: document.title.startsWith('خانه'),
       editableFocus: !!document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
     }));
     assert.equal(afterHome.home, true, 'Home welcome screen returns');
