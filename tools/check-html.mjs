@@ -35,6 +35,9 @@ let reports;
 let homework;
 let offlineHtml;
 let portableBuilder;
+let pagesWorkflow;
+let readme;
+let nojekyll;
 try {
   html = readFileSync(resolve(ROOT, "index.html"), "utf8");
   manifestRaw = readFileSync(resolve(ROOT, "manifest.webmanifest"), "utf8");
@@ -44,10 +47,23 @@ try {
   homework = readFileSync(resolve(ROOT, "src/pages/homework.js"), "utf8");
   offlineHtml = readFileSync(resolve(ROOT, "offline.html"), "utf8");
   portableBuilder = readFileSync(resolve(ROOT, "tools/build-single-file.mjs"), "utf8");
+  pagesWorkflow = readFileSync(resolve(ROOT, ".github/workflows/pages.yml"), "utf8");
+  readme = readFileSync(resolve(ROOT, "README.md"), "utf8");
+  nojekyll = readFileSync(resolve(ROOT, ".nojekyll"), "utf8");
 } catch (err) {
   console.error("✖ فایل‌های پروژه خوانده نشد:", err.message);
   process.exit(1);
 }
+
+/* ---------- GitHub Pages root deployment ---------- */
+expect("Pages root marker exists and is empty", nojekyll, "");
+expect("Pages workflow validates root index", pagesWorkflow, /test -f index\.html/);
+expect("Pages workflow validates app entry module", pagesWorkflow, /test -f src\/app\.js/);
+expect("Pages workflow uploads repository root", pagesWorkflow, /uses: actions\/upload-pages-artifact@v3[\s\S]*?path: \./);
+expect("Pages workflow deploys uploaded artifact", pagesWorkflow, /uses: actions\/deploy-pages@v4/);
+expect("README CI badge targets main workflow", readme, /actions\/workflows\/ci\.yml\/badge\.svg\?branch=main/);
+expect("README Deploy badge targets main workflow", readme, /actions\/workflows\/pages\.yml\/badge\.svg\?branch=main/);
+expect("README badge links use valid technology heading", readme, /dependencies-0-[^)]*\)\]\(#فناوریها\)/);
 
 /* ---------- index.html head ---------- */
 expect('html lang="fa"', html, /<html[^>]*\blang="fa"/);

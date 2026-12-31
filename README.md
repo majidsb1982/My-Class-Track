@@ -1,10 +1,11 @@
 # My-Class-Track
 
-[![CI](https://github.com/majidsb1982/My-Class-Track/actions/workflows/ci.yml/badge.svg)](https://github.com/majidsb1982/My-Class-Track/actions/workflows/ci.yml)
-[![Deploy](https://github.com/majidsb1982/My-Class-Track/actions/workflows/pages.yml/badge.svg)](https://github.com/majidsb1982/My-Class-Track/actions/workflows/pages.yml)
+[![CI](https://github.com/majidsb1982/My-Class-Track/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/majidsb1982/My-Class-Track/actions/workflows/ci.yml)
+[![Deploy](https://github.com/majidsb1982/My-Class-Track/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/majidsb1982/My-Class-Track/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-5b5bd6.svg)](LICENSE)
 [![PWA](https://img.shields.io/badge/PWA-installable-158a5a.svg)](#نصب-روی-گوشی)
-[![Dependencies](https://img.shields.io/badge/dependencies-0-158a5a.svg)](#-تصمیمهای-فنی)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-158a5a.svg)](#فناوریها)
+
 
 <div dir="rtl">
 
