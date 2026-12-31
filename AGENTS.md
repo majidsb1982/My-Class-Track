@@ -65,7 +65,7 @@
 ### فناوری
 
 - Vanilla JavaScript (ES Modules) + HTML5 + CSS3 مدرن — بدون هیچ فریم‌ورک و کتابخانه خارجی.
-- تنها استثنای مجاز: فونت Vazirmatn از CDN (با fallback کامل به فونت سیستمی تا آفلاین خراب نشود).
+- بدون وابستگی runtime یا CDN؛ از پشته فونت سیستمی استفاده کن تا تجربه آفلاین کامل بماند.
 - بدون Build System، بدون node_modules، بدون TypeScript، بدون باندلر. کد مستقیم اجرا می‌شود.
 
 ### ساختار فایل‌ها (دقیقاً همین)
@@ -85,6 +85,8 @@
 - src/pages/  (خانه، حضور، پشت در، شهریه، تکالیف، اعضا، تنظیمات)
 - src/app.js  (روتر + بوت‌استرپ + ثبت‌نام سرویس‌ورکر)
 - tools/  (بررسی‌های خودکار پروژه — اختیاری، بدون وابستگی npm)
+- tools/check-project.mjs، tools/check-html.mjs، tools/check-security.mjs و tools/playwright-smoke.mjs
+- .github/workflows/ci.yml (بررسی‌ها، buildها و Playwright)
 - .github/workflows/pages.yml
 - AGENTS.md
 - README.md
@@ -312,7 +314,7 @@
 8. سند زنده: اگر واقعیت پروژه از این سند جلو زد، خودت AGENTS.md را به‌روزرسانی کن.
 9. اعتبارسنجی داده در لایه داده انجام می‌شود، نه فقط در فرم. هر مقدار ذخیره‌شده باید در `store.js` بررسی شود (مثلاً تاریخ تولد در برابر طول ماه) و پیام خطای فارسی برگرداند.
 10. هر ویژگی که وضعیت را تغییر می‌دهد باید یک مسیر نوشتن واحد داشته باشد (مثل `prefs.setPrefs` یا `store.startNewPeriod`) تا دو سطح رابط نتوانند حالت را از هم جدا کنند.
-11. پیش از هر انتشار، سه بررسی را اجرا کن: `node tools/check-project.mjs`، `node tools/check-html.mjs` و — در صورت دسترسی به Chrome — `node tools/smoke.mjs`.
+11. پیش از هر انتشار، `node tools/check-project.mjs`، `node tools/check-html.mjs`، `node tools/check-security.mjs`، هر دو build و `node tools/playwright-smoke.mjs` را اجرا کن.
 12. تست‌های جدید برای هر باگ داده‌ای در `tools/check-project.mjs` (بخش ۵b) با شبیه‌ساز حافظه‌ای افزوده شود تا بدون مرورگر هم قابل اجرا باشد.
 
 =============================================================
