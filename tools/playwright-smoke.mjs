@@ -56,9 +56,9 @@ async function runViewport(name, contextOptions) {
   try {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.nav-link[data-route="home"]', { timeout: 15000 });
-    await page.waitForSelector('.empty-state__title', { timeout: 5000 });
+    await page.waitForSelector('.page-title', { timeout: 5000 });
     const initial = await page.evaluate(() => ({
-      home: !!document.querySelector('.empty-state__title'),
+      home: document.querySelector('.page-title')?.textContent.trim() === 'خانه',
       editableFocus: !!document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
       autofocus: !!document.querySelector('[autofocus]'),
     }));
