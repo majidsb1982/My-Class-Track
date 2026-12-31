@@ -18,12 +18,12 @@ import { openReport, paymentsCsv, downloadCsv } from '../reports.js';
 export function renderPayment(container, options = {}) {
   const { navigate = () => { } } = options;
 
-  const sessions = getSessions();
+  const sessions = getSessions('payment');
   const date = pickDate(options.date, sessions);
 
   container.append(pageHead('شهریه', 'وضعیت پرداخت شهریه هر جلسه'));
 
-  if (!getMembers().length) {
+  if (!getMembers({ permission: 'payment' }).length) {
     container.append(el('div', { class: 'mt-4' }, [
       emptyState({
         icon: 'members',
@@ -68,9 +68,16 @@ export function renderPayment(container, options = {}) {
   ]));
 
   // The session must exist before payment rows can reference it.
-  const session = ensureSession(date.jy, date.jm, date.jd);
+  const session = ensureSession(date.jy, date.jm, date.jd, 'payment');
+  if (!session?.id) {
+    container.append(el('section', { class: 'card' }, [
+      el('h2', { class: 'card__title' }, 'دسترسی شهریه محدود است'),
+      el('p', { class: 'muted' }, 'برای این عملیات مجوز معتبر لازم است.'),
+    ]));
+    return;
+  }
   const payments = getPayments(session.id);
-  const members = getMembers();
+  const members = getMembers({ permission: 'payment' });
   const paidCount = payments.filter((p) => p.paid).length;
   const unpaid = members.filter((m) => !payments.some((p) => p.memberId === m.id));
 
