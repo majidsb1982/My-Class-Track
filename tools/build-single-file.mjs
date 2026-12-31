@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(ROOT, 'dist');
-const VERSION = '1.6.3';
+const VERSION = '1.6.4';
 
 /** Entry last: everything it needs must already be registered. */
 const MODULES = [
@@ -238,7 +238,7 @@ if (start === -1 || end === -1 || end < start) {
   throw new Error('build-single-file: inline script boundary not found');
 }
 const payload = full.slice(start + OPEN.length, end).replace(/<\/script>/gi, '<\\/script>');
-const safe = full.slice(0, start + OPEN.length) + payload + full.slice(end);
+const safe = full.slice(0, start + OPEN.length) + payload + full.slice(end);
 
 writeFileSync(outFile, safe, 'utf8');
 

@@ -185,7 +185,7 @@ export function confirmDialog(options = {}) {
     danger = false,
   } = options;
 
-  return new Promise((resolve) => {
+  return new Promise((resolve) => {
     let settled = false;
     const previouslyFocused = document.activeElement;
 
@@ -434,7 +434,7 @@ export function createJalaliDatePicker(options = {}) {
 
   function renderPopup() {
     clear(popup);
-    positionPopup();
+    positionPopup();
 
     const prevBtn = el('button', {
       type: 'button', class: 'datepicker__nav', 'aria-label': 'ماه قبل',
@@ -466,8 +466,8 @@ export function createJalaliDatePicker(options = {}) {
       onchange: (e) => { goToYear(Number(e.target.value)); renderPopup(); },
     });
 
-    const windowStart = Math.max(MIN_YEAR, view.jy - Math.floor(YEARS_PER_PAGE / 2));
-    const windowEnd = Math.min(MAX_YEAR, windowStart + YEARS_PER_PAGE - 1);
+    const windowStart = isBirth ? MIN_YEAR : Math.max(MIN_YEAR, view.jy - Math.floor(YEARS_PER_PAGE / 2));
+    const windowEnd = isBirth ? MAX_YEAR : Math.min(MAX_YEAR, windowStart + YEARS_PER_PAGE - 1);
     for (let y = windowEnd; y >= windowStart; y -= 1) {
       const opt = el('option', { value: String(y) }, toPersianDigits(y));
       if (y === view.jy) opt.selected = true;
@@ -637,7 +637,7 @@ export function textField({
   const id = `f_${Math.random().toString(36).slice(2, 8)}`;
   input.id = id;
   const root = el('div', { class: 'field' }, [
-    el('label', { class: 'field__label', for: id }, label),
+    el('label', { class: 'field__label', for: id }, label),
     input,
     hint ? el('span', { class: 'field__hint' }, hint) : null,
     errorEl,

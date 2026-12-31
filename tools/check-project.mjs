@@ -162,7 +162,7 @@ try {
 
     const statsA = s.getMemberStats(a.id);
     if (statsA.total !== 2) throw new Error('history total wrong: ' + statsA.total);
-    if (statsA.present !== 1 || statsA.late !== 1) throw new Error('status counts wrong');
+    if (statsA.present !== 1 || statsA.late !== 1) throw new Error('status counts wrong');
     if (statsA.rate !== 100) throw new Error('present+late must count as attended: ' + statsA.rate);
 
     const statsM3 = s.getMemberStats(m3.id);
@@ -203,7 +203,9 @@ try {
     if (old1.avatar !== '' || old1.phone2 !== '' || old1.address !== '') {
       throw new Error('v2 fields not defaulted');
     }
-    if (fresh.getData().version !== 3) throw new Error('schema version not bumped');
+    if (fresh.getData().version !== 4) throw new Error('schema version not bumped');
+    if (old1.firstName !== 'قدیمی' || old1.lastName !== '') throw new Error('legacy combined name was not safely split');
+    if (old1.whatsapp !== '') throw new Error('WhatsApp field was not defaulted');
     // A non-image avatar string must never be stored.
     const badAvatar = migrated.find((m) => m.id === 'old2');
     if (badAvatar.avatar !== '') throw new Error('non-image avatar was kept');
@@ -212,10 +214,11 @@ try {
     const dup = fresh.saveMember({ name: 'دوتایی', phone: '۰۹۱۲۱۱۱۲۲۳۳', phone2: '09121112233' });
     if (dup.ok) throw new Error('identical second phone accepted');
     if (!dup.errors.phone2) throw new Error('missing phone2 error');
-    const ok2 = fresh.saveMember({ name: 'دو شماره', phone: '۰۹۱۲۱۱۱۲۲۳۳', phone2: '۰۲۱۸۸۸۸۹۹۹۹' });
+    const ok2 = fresh.saveMember({ name: 'دو شماره', firstName: 'دو', lastName: 'شماره', phone: '۰۹۱۲۱۱۱۲۲۳۳', whatsapp: '۰۹۱۲۲۲۲۳۳۴۴', phone2: '۰۲۱۸۸۸۸۹۹۹۹' });
     if (!ok2.ok) throw new Error('valid second phone rejected: ' + JSON.stringify(ok2.errors));
     const two = fresh.getMember(ok2.id);
     if (two.phone2 !== '02188889999') throw new Error('phone2 not normalised: ' + two.phone2);
+    if (two.firstName !== 'دو' || two.lastName !== 'شماره' || two.whatsapp !== '09122223344') throw new Error('separate name/WhatsApp fields were not saved');
 
     // Reminders: CRUD, due detection and fire-once behaviour.
     const soon = new Date(Date.now() + 60000).toISOString();
@@ -298,7 +301,7 @@ try {
     const upcoming = fresh.getUpcomingEvents(30);
     if (upcoming.length !== 1 || upcoming[0].title !== 'سمینار مهارت‌های ارتباطی') {
       throw new Error('upcoming window wrong: ' + JSON.stringify(upcoming.map((e) => e.title)));
-    }
+    }
     if (upcoming[0].daysLeft !== 3) throw new Error('daysLeft wrong: ' + upcoming[0].daysLeft);
     if (upcoming[0].place !== 'سالن اصلی') throw new Error('event place lost');
 
@@ -453,7 +456,7 @@ for (const wf of ['.github/workflows/pages.yml', '.github/workflows/ci.yml']) {
   wfLines.forEach((l, i) => {
     if (l.trim() === '' || /^#/.test(l)) return;
     if (/^\S/.test(l)) { seenKey = true; return; }
-    // Indented content is only valid after a top-level key has been seen.
+    // Indented content is only valid after a top-level key has been seen.
     if (!seenKey) offenders.push(i + 1);
   });
   if (offenders.length) bad(`${wf}: indented text before any key at line(s) ${offenders.join(', ')}`);
