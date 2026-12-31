@@ -522,6 +522,38 @@ input[inputmode="numeric"] {
   .list-item--member .list-item__body--avatar { flex-basis: 100%; }
 }
 
+/* ---------- Bulk member selection ---------- */
+.bulk-member-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+.bulk-member-tools__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.bulk-member-count { margin: 0; font-weight: 700; }
+.member-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  padding-inline: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.member-select input { width: 20px; height: 20px; accent-color: var(--color-primary); }
+.bulk-member-apply { align-self: flex-start; }
+
 /* ---------- Archive disclosure ---------- */
 .archive-box {
   border: 1px solid var(--color-border);
