@@ -18,7 +18,7 @@ import { renderHomework } from './pages/homework.js';
 import { renderHome } from './pages/home.js';
 import { renderReminders, startReminderScheduler } from './reminders.js';
 import { renderEvents } from './pages/events.js';
-import { hasManager, initializeManager, login, hasPermission } from './security.js';
+import { hasManager, initializeManager, login, hasPermission, getLoginLockout } from './security.js';
 
 /* ---------- Routes ---------- */
 
@@ -108,6 +108,13 @@ function currentRouteFromHash() {
 /* ---------- Rendering ---------- */
 
 function renderRoute(routeId, { keepOptions = false, focusMain = false } = {}) {
+  const requestedRoute = ROUTES.find((r) => r.id === routeId) || ROUTES[0];
+  const requestedPermission = requestedRoute.id === 'home' ? '' : requestedRoute.id;
+  if (requestedPermission && !hasPermission(requestedPermission)) {
+    if (location.hash !== '#/home') location.hash = '#/home';
+    routeId = DEFAULT_ROUTE;
+    routeOptions = {};
+  }
   const main = document.getElementById('main-content');
   if (!main) return;
   const route = ROUTES.find((r) => r.id === routeId) || ROUTES[0];
@@ -147,6 +154,13 @@ let lastNavigateTarget = null;
 
 function navigate(routeId, options) {
   const target = ROUTES.some((r) => r.id === routeId) ? routeId : DEFAULT_ROUTE;
+  const permission = target === 'home' ? '' : target;
+  if (permission && !hasPermission(permission)) {
+    toast('این حساب برای این بخش مجوز ندارد.', 'error');
+    if (location.hash !== '#/home') location.hash = '#/home';
+    renderRoute('home');
+    return;
+  }
   routeOptions = options || {};
   lastNavigateTarget = target;
   if (currentRouteFromHash() === target) {
@@ -260,6 +274,11 @@ async function ensureLocalOperatorSession() {
     const name = window.prompt('ورود مدیر/اپراتور محلی\nنام حساب:'); if (name === null) return false;
     const pin = window.prompt('رمز عددی حساب:'); if (pin === null) return false;
     if (await login(name, pin)) return true;
+    const lockout = getLoginLockout(name);
+    if (lockout.locked) {
+      window.alert('تلاش‌های ورود بیش از حد بود. لطفاً پس از پایان زمان قفل دوباره تلاش کنید.');
+      return false;
+    }
     window.alert('نام حساب یا رمز نادرست است.');
   }
   return false;
