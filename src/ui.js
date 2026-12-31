@@ -285,7 +285,7 @@ export function createJalaliDatePicker(options = {}) {
   // stays short so the year dropdown is not a 100-item scroll for every field.
   const isBirth = options.range === 'birth';
   const MIN_YEAR = isBirth ? 1300 : today.jy - 15;
-  const MAX_YEAR = today.jy + 10;
+  const MAX_YEAR = isBirth ? today.jy : today.jy + 10;
   // The year list is only ever rendered as a window around the current view,
   // so a 100-year span costs nothing (see the year select below).
   const YEARS_PER_PAGE = 25;
