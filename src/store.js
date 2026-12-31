@@ -211,7 +211,7 @@ function persist() {
   return true;
 }
 
-/** Emit a change event to all subscribers. */
+/** Emit a change event to all subscribers. */
 function emit(detail) {
   listeners.forEach((fn) => {
     try { fn(detail); } catch { /* listener errors must not break the store */ }
@@ -443,7 +443,7 @@ export function findSessionByDate(jy, jm, jd) {
 export function ensureSession(jy, jm, jd, permission = 'attendance') {
   if (!requirePermission(permission)) return null;
   load();
-  let session = data.sessions.find((s) => s.jy === jy && s.jm === jm && s.jd === jd);
+  let session = data.sessions.find((s) => s.jy === jy && s.jm === jm && s.jd === jd);
   if (!session) {
     session = { id: makeId('s'), jy, jm, jd, slots: { 1: {}, 2: {} } };
     data.sessions.push(session);
@@ -650,7 +650,7 @@ export function saveScheduleEntry(entry) {
   };
   const idx = data.classSchedule.findIndex((c) => c.id === item.id);
   if (idx === -1) data.classSchedule.push(item);
-  else data.classSchedule[idx] = item;
+  else data.classSchedule[idx] = item;
   commit('schedule:save', { id: item.id });
   return { ok: true, id: item.id };
 }
@@ -894,7 +894,7 @@ export function deleteReminder(id) {
  * Reminders whose moment has arrived and that have not been announced yet.
  * The caller decides how to present them; the store only records the fact.
  */
-export function getDueReminders(now = new Date()) {
+export function getDueReminders(now = new Date()) {
   load();
   return clone(data.reminders.filter((r) => !r.done && !r.firedAt
     && r.at && new Date(r.at).getTime() <= now.getTime()));

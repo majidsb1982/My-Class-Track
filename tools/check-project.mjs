@@ -162,7 +162,7 @@ try {
 
     const statsA = s.getMemberStats(a.id);
     if (statsA.total !== 2) throw new Error('history total wrong: ' + statsA.total);
-    if (statsA.present !== 1 || statsA.late !== 1) throw new Error('status counts wrong');
+    if (statsA.present !== 1 || statsA.late !== 1) throw new Error('status counts wrong');
     if (statsA.rate !== 100) throw new Error('present+late must count as attended: ' + statsA.rate);
 
     const statsM3 = s.getMemberStats(m3.id);
@@ -301,7 +301,7 @@ try {
     const upcoming = fresh.getUpcomingEvents(30);
     if (upcoming.length !== 1 || upcoming[0].title !== 'سمینار مهارت‌های ارتباطی') {
       throw new Error('upcoming window wrong: ' + JSON.stringify(upcoming.map((e) => e.title)));
-    }
+    }
     if (upcoming[0].daysLeft !== 3) throw new Error('daysLeft wrong: ' + upcoming[0].daysLeft);
     if (upcoming[0].place !== 'سالن اصلی') throw new Error('event place lost');
 
@@ -456,7 +456,7 @@ for (const wf of ['.github/workflows/pages.yml', '.github/workflows/ci.yml']) {
   wfLines.forEach((l, i) => {
     if (l.trim() === '' || /^#/.test(l)) return;
     if (/^\S/.test(l)) { seenKey = true; return; }
-    // Indented content is only valid after a top-level key has been seen.
+    // Indented content is only valid after a top-level key has been seen.
     if (!seenKey) offenders.push(i + 1);
   });
   if (offenders.length) bad(`${wf}: indented text before any key at line(s) ${offenders.join(', ')}`);

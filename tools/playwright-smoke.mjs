@@ -134,7 +134,7 @@ async function runViewport(name, contextOptions) {
     await fontGroup.getByRole('radio', { name: 'بزرگ' }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), 'teal', 'accent applies immediately');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.fontsize), 'large', 'font scale applies immediately');
-    const savedPrefs = await page.evaluate(() => JSON.parse(localStorage.getItem('mct:prefs')));
+    const savedPrefs = await page.evaluate(() => JSON.parse(localStorage.getItem('mct:prefs')));
     assert.equal(savedPrefs.theme, 'system', 'System preference is persisted');
     assert.equal(savedPrefs.accent, 'teal', 'accent preference is persisted');
     assert.equal(savedPrefs.fontSize, 'large', 'font size preference is persisted');
