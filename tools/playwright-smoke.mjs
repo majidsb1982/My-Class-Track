@@ -50,7 +50,8 @@ async function runViewport(name, contextOptions) {
   await page.addInitScript(() => {
     window.__mctPrompts = JSON.parse(localStorage.getItem('__mctPrompts') || '["مدیر تست","1234","1234"]');
     localStorage.removeItem('__mctPrompts');
-    window.prompt = () => window.__mctPrompts.shift() ?? '1234';
+    window.__mctPromptCalls = 0;
+    window.prompt = () => { window.__mctPromptCalls += 1; return window.__mctPrompts.shift() ?? '1234'; };
     window.alert = () => {};
   });
 
@@ -66,9 +67,14 @@ async function runViewport(name, contextOptions) {
     assert.equal(initial.home, true, 'Home welcome screen rendered');
     assert.equal(initial.editableFocus, false, 'initial Home has no focused editable control');
     assert.equal(initial.autofocus, false, 'no autofocus attribute is present');
+    assert.equal(await page.evaluate(() => window.__mctPromptCalls), 0, 'first launch requires no Manager setup or login');
+    await page.screenshot({ path: join(resultsDir, `${name}-home.png`) });
 
     await page.getByRole('button', { name: 'اعضا', exact: true }).click();
+    await page.screenshot({ path: join(resultsDir, `${name}-members.png`) });
     await page.getByRole('button', { name: 'افزودن عضو', exact: true }).click();
+    await page.getByLabel('نام و نام خانوادگی').fill('آزمایش فارسی');
+    assert.equal(await page.getByLabel('نام و نام خانوادگی').inputValue(), 'آزمایش فارسی', 'Persian member name can be typed');
     await page.locator('.date-trigger').click();
     const birthYear = page.locator('.datepicker__year-input');
     await birthYear.fill('۱۳۶۰');
@@ -104,9 +110,19 @@ async function runViewport(name, contextOptions) {
     }, ids);
     assert.match(await page.locator('.bulk-member-count').innerText(), /۰/, 'successful bulk update clears selection');
 
-    // Appearance settings follow the OS in System mode and persist locally.
+    // Visit Payment as an ordinary single-user and capture key screens.
+    await page.getByRole('button', { name: 'شهریه', exact: true }).click();
+    await page.waitForFunction(() => document.title.startsWith('شهریه'));
+    await page.screenshot({ path: join(resultsDir, `${name}-payment.png`) });
+
+    // Appearance settings cover Light, Dark and System modes.
     await page.getByRole('button', { name: 'تنظیمات', exact: true }).click();
+    await page.screenshot({ path: join(resultsDir, `${name}-settings.png`) });
     const themeGroup = page.locator('.field').filter({ hasText: 'تم' }).first();
+    await themeGroup.getByRole('radio', { name: 'روشن' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+    await themeGroup.getByRole('radio', { name: 'تیره' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     await themeGroup.getByRole('radio', { name: 'سیستم' }).click();
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
@@ -158,7 +174,7 @@ async function runViewport(name, contextOptions) {
     await page.evaluate(() => { location.hash = '#/payment'; });
     await page.waitForFunction(() => document.title.startsWith('شهریه'));
     assert.deepEqual(errors, [], 'payment-only route and denied members hash have no browser errors');
-    console.log(`PASS ${name}: Home focus, bulk roles, appearance persistence, route permissions, payment-only access, and birth-year selection`);
+    console.log(`PASS ${name}: no-login first launch, Persian typing, navigation, birth-year selection, themes, screenshots, bulk roles, and appearance persistence`);
 
   } catch (error) {
     failures += 1;
