@@ -10,7 +10,7 @@ import {
 } from '../ui.js';
 import { avatarNode, fileToAvatar } from '../media.js';
 import {
-  ROLES, ROLE_KEYS, getMembers, saveMember, archiveMember, restoreMember,
+  ROLES, ROLE_KEYS, getMembers, saveMember, archiveMember, restoreMember, bulkUpdateMemberRoles,
   getPeriods, startNewPeriod, findPhoneOwner,
   getMemberHistory, getMemberStats, ATTENDANCE_STATUS,
 } from '../store.js';
@@ -18,6 +18,7 @@ import { membersCsv, downloadCsv } from '../reports.js';
 import { formatJalali, jalaliWeekdayName, todayJalali, toPersianDigits } from '../jalali.js';
 
 let searchTerm = '';
+const selectedMemberIds = new Set();
 
 /** Render the members page into the given container. */
 export function renderMembers(container) {
@@ -148,12 +149,17 @@ function renderList(wrap) {
     return;
   }
 
+  for (const id of selectedMemberIds) {
+    if (!active.some((member) => member.id === id)) selectedMemberIds.delete(id);
+  }
+
   const term = searchTerm.toLowerCase();
   const filtered = active.filter((m) => {
     if (!term) return true;
     return m.name.toLowerCase().includes(term) || (m.phone || '').includes(term);
   });
 
+  renderBulkControls(wrap, filtered);
   if (!filtered.length) {
     wrap.append(el('p', { class: 'muted center mt-4' }, 'عضوی با این عبارت پیدا نشد.'));
     return;
@@ -173,6 +179,72 @@ function renderList(wrap) {
     details.append(alist);
     wrap.append(details);
   }
+}
+
+function renderBulkControls(wrap, visibleMembers) {
+  const visibleIds = visibleMembers.map((member) => member.id);
+  const roleInputs = checkboxChips(
+    ROLE_KEYS.map((key) => ({ key, label: ROLES[key].label })),
+    [],
+  );
+  const count = el('p', { class: 'bulk-member-count', 'aria-live': 'polite' },
+    `انتخاب‌شده: ${toPersianDigits(selectedMemberIds.size)}`);
+
+  const selectAll = el('button', {
+    type: 'button', class: 'btn btn--secondary btn--sm',
+    onclick: () => {
+      visibleIds.forEach((id) => selectedMemberIds.add(id));
+      renderList(wrap);
+    },
+  }, 'انتخاب همه');
+
+  const clear = el('button', {
+    type: 'button', class: 'btn btn--ghost btn--sm',
+    onclick: () => {
+      selectedMemberIds.clear();
+      renderList(wrap);
+    },
+  }, 'پاک‌کردن انتخاب');
+
+  const apply = el('button', {
+    type: 'button', class: 'btn btn--primary bulk-member-apply',
+    disabled: selectedMemberIds.size === 0,
+    onclick: async () => {
+      const ids = [...selectedMemberIds];
+      if (!ids.length) return;
+      const roles = roleInputs.getValue();
+      const ok = await confirmDialog({
+        title: 'اعمال نقش گروهی',
+        text: `نقش‌های انتخاب‌شده برای ${toPersianDigits(ids.length)} عضو جایگزین شود؟`,
+        confirmText: 'اعمال نقش‌ها',
+      });
+      if (!ok) return;
+      const result = bulkUpdateMemberRoles(ids, roles);
+      if (!result.ok) {
+        toast(result.error === 'permission-denied'
+          ? 'مجوز تغییر نقش اعضا را ندارید.'
+          : 'به‌روزرسانی گروهی انجام نشد.', 'error');
+        return;
+      }
+      selectedMemberIds.clear();
+      toast(`نقش‌های ${toPersianDigits(result.updated)} عضو به‌روزرسانی شد.`, 'success');
+      rerender();
+    },
+  }, 'اعمال نقش‌ها');
+
+  wrap.append(el('section', { class: 'bulk-member-tools', 'aria-label': 'انتخاب و تغییر گروهی نقش اعضا' }, [
+    el('div', { class: 'bulk-member-tools__top' }, [count, el('div', { class: 'btn-row' }, [selectAll, clear])]),
+    el('p', { class: 'field__label' }, 'نقش‌های جدید برای اعضای انتخاب‌شده'),
+    roleInputs.root,
+    apply,
+  ]));
+}
+
+function updateBulkSelectionUi() {
+  const count = document.querySelector('.bulk-member-count');
+  if (count) count.textContent = `انتخاب‌شده: ${toPersianDigits(selectedMemberIds.size)}`;
+  const apply = document.querySelector('.bulk-member-apply');
+  if (apply) apply.disabled = selectedMemberIds.size === 0;
 }
 
 function renderMemberItem(m, archived = false) {
@@ -198,7 +270,19 @@ function renderMemberItem(m, archived = false) {
     ]),
   ]);
 
+  const selectInput = !archived ? el('input', { type: 'checkbox' }) : null;
+  if (selectInput) {
+    selectInput.checked = selectedMemberIds.has(m.id);
+    selectInput.setAttribute('aria-label', `انتخاب ${m.name}`);
+    selectInput.addEventListener('change', () => {
+      if (selectInput.checked) selectedMemberIds.add(m.id);
+      else selectedMemberIds.delete(m.id);
+      updateBulkSelectionUi();
+    });
+  }
+
   const actions = el('div', { class: 'list-item__actions' }, [
+      selectInput ? el('label', { class: 'member-select' }, [selectInput, el('span', {}, 'انتخاب')]) : null,
       m.phone
         ? el('a', {
           class: 'icon-btn', href: `tel:${m.phone}`,
