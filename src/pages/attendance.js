@@ -41,7 +41,7 @@ export function renderAttendance(container, options = {}) {
 
   const date = options.date || defaultSessionDate();
   const session = ensureSession(date.jy, date.jm, date.jd);
-  const members = getMembers();
+  const members = getMembers({ permission: 'attendance' });
 
   container.append(pageHead('حضور', 'پیگیری حضور در دو نوبت'));
 
