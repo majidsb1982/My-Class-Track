@@ -66,7 +66,7 @@ async function runViewport(name, contextOptions) {
     assert.equal(initial.editableFocus, false, 'initial Home has no focused editable control');
     assert.equal(initial.autofocus, false, 'no autofocus attribute is present');
 
-    await page.getByRole('button', { name: 'اعضا' }).click();
+    await page.getByRole('button', { name: 'اعضا', exact: true }).click();
     const ids = await page.evaluate(async () => {
       const store = await import('/src/store.js');
       const first = store.saveMember({ name: 'عضو آزمایش یک', roles: [] });
