@@ -27,8 +27,21 @@ assert.equal(store.getMember(created.id).active, false, 'deactivation preserves 
 assert.equal(store.restoreMember(created.id), true, 'Manager can restore a member');
 assert.equal(store.getMember(created.id).id, created.id, 'restoration keeps identity');
 
+const bulkA = store.saveMember({ name: 'عضو گروهی یک', roles: ['attendance'], note: 'یادداشت گروهی خصوصی' });
+const bulkB = store.saveMember({ name: 'عضو گروهی دو', roles: ['payment'] });
+assert.equal(bulkA.ok && bulkB.ok, true, 'bulk fixtures are created');
+const bulkResult = store.bulkUpdateMemberRoles([bulkA.id, bulkB.id], ['homework', 'supporter']);
+assert.deepEqual(bulkResult, { ok: true, updated: 2 }, 'Manager can update selected member roles atomically');
+assert.deepEqual(store.getMember(bulkA.id).roles, ['homework', 'supporter'], 'first selected member receives exact roles');
+assert.deepEqual(store.getMember(bulkB.id).roles, ['homework', 'supporter'], 'second selected member receives exact roles');
+assert.equal(store.bulkUpdateMemberRoles([bulkA.id], ['unknown-role']).ok, false, 'unknown roles are rejected');
+assert.equal(store.bulkUpdateMemberRoles([bulkA.id, bulkA.id], ['attendance']).error, 'invalid-selection', 'duplicate IDs are rejected');
+assert.equal(store.bulkUpdateMemberRoles(['missing-member'], ['attendance']).error, 'member-not-found', 'unknown member IDs are rejected');
+
 const audit = security.getAuditLog();
 assert.ok(audit.some((entry) => entry.action === 'member:create'), 'audit captures action');
+assert.ok(audit.some((entry) => entry.action === 'member:bulk-roles-updated'), 'audit captures sanitized bulk role action');
+assert.ok(!JSON.stringify(audit).includes('یادداشت گروهی خصوصی'), 'bulk audit excludes member notes');
 assert.ok(audit.every((entry) => entry.operatorId && entry.operatorName), 'audit binds each action to session');
 assert.ok(!JSON.stringify(audit).includes('یادداشت خصوصی'), 'audit never includes private notes');
 assert.ok(!JSON.stringify(audit).includes('4826'), 'audit never includes plaintext PIN');
@@ -61,6 +74,7 @@ assert.ok(operator, 'operator account is persisted locally');
 security.logout();
 assert.equal(await security.login('اپراتور حضور', '9371'), true, 'operator can start a local session');
 assert.equal(store.saveMember({ name: 'غیرمجاز', roles: [] }).ok, false, 'operator cannot mutate members without permission');
+assert.equal(store.bulkUpdateMemberRoles([created.id], ['attendance']).error, 'permission-denied', 'operator cannot bulk-update members without permission');
 assert.equal(store.saveHomework({ text: 'غیرمجاز', jy: 1404, jm: 1, jd: 1 }).ok, false, 'operator cannot mutate homework without permission');
 assert.equal(store.ensureSession(1404, 1, 2) !== null, true, 'operator can use the permitted attendance action');
 assert.equal(store.exportData().error, 'permission-denied', 'operator cannot export backups without backup permission');

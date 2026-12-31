@@ -38,6 +38,10 @@ let portableBuilder;
 let pagesWorkflow;
 let readme;
 let nojekyll;
+let app;
+let home;
+let members;
+let store;
 try {
   html = readFileSync(resolve(ROOT, "index.html"), "utf8");
   manifestRaw = readFileSync(resolve(ROOT, "manifest.webmanifest"), "utf8");
@@ -50,6 +54,10 @@ try {
   pagesWorkflow = readFileSync(resolve(ROOT, ".github/workflows/pages.yml"), "utf8");
   readme = readFileSync(resolve(ROOT, "README.md"), "utf8");
   nojekyll = readFileSync(resolve(ROOT, ".nojekyll"), "utf8");
+  app = readFileSync(resolve(ROOT, "src/app.js"), "utf8");
+  home = readFileSync(resolve(ROOT, "src/pages/home.js"), "utf8");
+  members = readFileSync(resolve(ROOT, "src/pages/members.js"), "utf8");
+  store = readFileSync(resolve(ROOT, "src/store.js"), "utf8");
 } catch (err) {
   console.error("✖ فایل‌های پروژه خوانده نشد:", err.message);
   process.exit(1);
@@ -64,6 +72,12 @@ expect("Pages workflow deploys uploaded artifact", pagesWorkflow, /uses: actions
 expect("README CI badge targets main workflow", readme, /actions\/workflows\/ci\.yml\/badge\.svg\?branch=main/);
 expect("README Deploy badge targets main workflow", readme, /actions\/workflows\/pages\.yml\/badge\.svg\?branch=main/);
 expect("README badge links use valid technology heading", readme, /dependencies-0-[^)]*\)\]\(#فناوریها\)/);
+expect("Home has no autofocus attribute", home, !/\bautofocus\b/i.test(home));
+expect("Home startup does not programmatically focus main", app, /if \(focusMain && route\.id !== 'home'\) main\.focus/);
+expect("bulk member screen exposes select-all control", members, "انتخاب همه");
+expect("bulk member screen exposes clear-selection control", members, "پاک‌کردن انتخاب");
+expect("bulk member screen calls store action", members, /bulkUpdateMemberRoles\(ids, roles\)/);
+expect("bulk role action enforces members permission", store, /export function bulkUpdateMemberRoles\(memberIds, roles\) \{[\s\S]*?requirePermission\('members'\)/);
 
 /* ---------- index.html head ---------- */
 expect('html lang="fa"', html, /<html[^>]*\blang="fa"/);

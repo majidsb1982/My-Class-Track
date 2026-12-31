@@ -340,6 +340,35 @@ export function saveMember(input) {
   return { ok: true, id: member.id };
 }
 
+/**
+ * Atomically replace roles for a selected set of active members.
+ * Authorization is re-checked here, not trusted from the member-screen UI.
+ * Audit data contains only the action name (never member notes or role payloads).
+ */
+export function bulkUpdateMemberRoles(memberIds, roles) {
+  if (!requirePermission('members')) return { ok: false, error: 'permission-denied' };
+  load();
+  if (!Array.isArray(memberIds) || memberIds.length === 0
+    || memberIds.some((id) => typeof id !== 'string' || !id)
+    || !Array.isArray(roles) || roles.some((role) => !ROLE_KEYS.includes(role))) {
+    return { ok: false, error: 'invalid-input' };
+  }
+
+  const ids = [...new Set(memberIds)];
+  if (ids.length !== memberIds.length) return { ok: false, error: 'invalid-selection' };
+  const selected = data.members.filter((member) => ids.includes(member.id) && member.active !== false);
+  if (selected.length !== ids.length) return { ok: false, error: 'member-not-found' };
+
+  const nextRoles = [...new Set(roles)];
+  const previous = selected.map((member) => [...member.roles]);
+  selected.forEach((member) => { member.roles = [...nextRoles]; });
+  const saved = commit('member:bulk-roles-updated');
+  if (!saved) selected.forEach((member, index) => { member.roles = previous[index]; });
+  return saved
+    ? { ok: true, updated: selected.length }
+    : { ok: false, error: 'persist-failed' };
+}
+
 /** Deactivate (soft-delete) a member so history stays intact. */
 export function archiveMember(id) {
   if (!requirePermission('members')) return false;
