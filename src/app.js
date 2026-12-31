@@ -8,7 +8,7 @@ import { el, clear, icon, hydrateStaticIcons, toast, confirmDialog } from './ui.
 import { runSelfTest } from './jalali.js';
 import { load as loadStore, subscribe as subscribeStore } from './store.js';
 import {
-  getPrefs, setPrefs, getTheme, getFontSize, applyTheme, applyFontSize,
+  getPrefs, setPrefs, getTheme, getFontSize, applyTheme, applyAccentColor, applyFontSize,
 } from './prefs.js';
 import { renderMembers } from './pages/members.js';
 import { renderSettings } from './pages/settings.js';
@@ -273,6 +273,7 @@ function renderAccessRequired() {
 
 async function init() {
   applyTheme(getTheme());
+  applyAccentColor();
   applyFontSize(getFontSize());
   hydrateStaticIcons();
   updateThemeButton();
@@ -309,7 +310,7 @@ async function init() {
 
   // Follow OS theme changes only while the user has not chosen explicitly.
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (!getTheme()) { applyTheme(undefined); updateThemeButton(); }
+    if (getTheme() === 'system') { applyTheme('system'); updateThemeButton(); }
   });
 
   reportSelfTest();
