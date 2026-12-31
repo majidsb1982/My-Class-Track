@@ -1,8 +1,7 @@
 # ============================================================
 #   .github/workflows/ci.yml — Quality gate for every push and PR
-#   Runs the three project checks. No dependencies to install.
-#   The browser smoke test is skipped on CI (no Chrome in the
-#   default runner image) and is meant to be run locally.
+#   Runs dependency-free project checks plus isolated Playwright browser tests.
+#   Playwright is installed only in the CI runner, never shipped with the app.
 # ============================================================
 
 name: CI
@@ -38,3 +37,25 @@ jobs:
 
       - name: PWA markup assertions
         run: node tools/check-html.mjs
+
+  browser:
+    name: Playwright desktop and Android viewport
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install CI-only Playwright
+        run: npm install --no-save --no-package-lock playwright@1.57.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Desktop and Android-mobile viewport smoke tests
+        run: node tools/playwright-smoke.mjs
