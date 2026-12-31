@@ -18,7 +18,7 @@ import { renderHomework } from './pages/homework.js';
 import { renderHome } from './pages/home.js';
 import { renderReminders, startReminderScheduler } from './reminders.js';
 import { renderEvents } from './pages/events.js';
-import { hasManager, initializeManager, login, hasPermission, getLoginLockout } from './security.js';
+import { hasManager, login, hasPermission, getLoginLockout } from './security.js';
 
 /* ---------- Routes ---------- */
 
