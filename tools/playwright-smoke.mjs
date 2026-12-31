@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from 'playwright';
@@ -24,7 +24,7 @@ const MIME = {
 const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
-    const relative = pathname === '/' ? 'index.html' : normalize(pathname.replace(/^\\/+/, ''));
+    const relative = pathname === '/' ? 'index.html' : normalize(pathname.replace(/^\/+/, ''));
     const file = resolve(ROOT, relative);
     if (file !== ROOT && !file.startsWith(ROOT + sep)) throw new Error('invalid path');
     const body = await readFile(file);
@@ -39,6 +39,8 @@ await new Promise((resolveListen) => server.listen(0, '127.0.0.1', resolveListen
 const baseUrl = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch({ headless: true });
 let failures = 0;
+const resultsDir = join(ROOT, 'test-results');
+await mkdir(resultsDir, { recursive: true });
 
 async function runViewport(name, contextOptions) {
   const context = await browser.newContext({ ...contextOptions, serviceWorkers: 'block' });
@@ -107,6 +109,7 @@ async function runViewport(name, contextOptions) {
     console.log(`PASS ${name}: Home focus, member selection, bulk roles, and navigation`);
   } catch (error) {
     failures += 1;
+    try { await page.screenshot({ path: join(resultsDir, `${name}-failure.png`), fullPage: true }); } catch {}
     console.error(`FAIL ${name}: ${error.stack || error}`);
   } finally {
     await context.close();
