@@ -18,7 +18,7 @@ import { renderHomework } from './pages/homework.js';
 import { renderHome } from './pages/home.js';
 import { renderReminders, startReminderScheduler } from './reminders.js';
 import { renderEvents } from './pages/events.js';
-import { hasManager, initializeManager, login, hasPermission, getLoginLockout } from './security.js';
+import { hasManager, login, hasPermission, getLoginLockout } from './security.js';
 
 /* ---------- Routes ---------- */
 
@@ -261,15 +261,9 @@ function reportSelfTest() {
 
 /* ---------- Local operator access ---------- */
 async function ensureLocalOperatorSession() {
-  if (!hasManager()) {
-    const name = window.prompt('راه‌اندازی مدیر اول\nنام مدیر:'); if (name === null) return false;
-    const pin = window.prompt('یک رمز عددی ۴ تا ۱۲ رقمی برای مدیر انتخاب کنید:'); if (pin === null) return false;
-    const confirmPin = window.prompt('رمز را دوباره وارد کنید:');
-    if (pin !== confirmPin) { window.alert('رمزها یکسان نیستند.'); return false; }
-    const ok = await initializeManager(name, pin);
-    if (!ok) window.alert('راه‌اندازی انجام نشد. نام و رمز عددی معتبر وارد کنید.');
-    return ok;
-  }
+  // Local single-user mode is the default. Creating a Manager PIN in Settings
+  // explicitly enables identity, lockout and permission enforcement.
+  if (!hasManager()) return true;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const name = window.prompt('ورود مدیر/اپراتور محلی\nنام حساب:'); if (name === null) return false;
     const pin = window.prompt('رمز عددی حساب:'); if (pin === null) return false;

@@ -14,7 +14,8 @@ const security = await import('../src/security.js');
 const store = await import('../src/store.js');
 
 assert.equal(security.hasManager(), false, 'first run has no Manager');
-assert.equal(store.saveMember({ name: 'no-manager', roles: [] }).ok, false, 'mutations fail closed before setup');
+assert.equal(security.hasPermission('members'), true, 'single-user mode grants local full access');
+assert.equal(store.saveMember({ name: 'no-manager', roles: [] }).ok, true, 'single-user mode can use the app without setup');
 assert.equal(await security.initializeManager('مدیر اول', '4826'), true, 'first Manager can be initialized');
 assert.equal(security.getSession()?.operatorName, 'مدیر اول', 'setup starts a real local session');
 assert.equal(store.getMember('legacy-1')?.name, 'عضو قدیمی', 'first-run setup preserves legacy member data');
