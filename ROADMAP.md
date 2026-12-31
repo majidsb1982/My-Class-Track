@@ -40,3 +40,13 @@ This roadmap consolidates valuable future ideas and unfinished work found in the
 - Phase 1 established local identity, permissions, lifecycle, audit and backup safety; Phase 2 completed controlled bulk member role changes and desktop/Android browser coverage; Phase 3 completed appearance preferences, offline-first typography and mobile UX polish.
 - `MCT` and `Mctgem` remain read-only reference sources.
 - Local operator identity protects only this browser/device; it is not a substitute for server-side authentication/authorization in a future online product.
+
+
+## Future architecture notes — multi-class coordination
+
+- **Flexible multi-class setup:** support multiple classes with optional per-class sponsors and task tracks. A senior cross-class sponsor (`حامی`) may attend one class while sponsoring another; attendance and sponsorship membership remain independent.
+- **Contact-list split:** support a two-person contact-list split for shared responsibility without duplicating member identity.
+- **Doctor countdown alerts:** configurable alerts at 15, 8, 5, 3 and 1 minutes before a scheduled session milestone.
+- **Payment receipts and exports:** track receipt status independently from payment status and provide an Excel report.
+- **Future online multi-role portal:** separate permissions and views for doctor, sponsors, assigned classmates and an external operator; optionally isolate each class in its own app/tenant. This requires separate backend, privacy and authorization design and is not part of the current offline implementation.
+- **Independent coordination tracks:** attendance, payment and homework coordinators each own independent pending/completed queues. A read-only Session Pulse summary is visible to doctor/sponsors; each track can send a one-tap WhatsApp handoff report. Subtle cross-track badges (for example, `غایب` shown to payment/homework coordinators) prevent duplicate calls without granting cross-track edit access.

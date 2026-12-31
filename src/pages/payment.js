@@ -4,7 +4,7 @@
    ============================================================ */
 
 import {
-  el, icon, toast, pageHead, emptyState, formModal, createJalaliDatePicker,
+  el, icon, toast, pageHead, emptyState, formModal, createJalaliDatePicker, confirmDialog,
 } from '../ui.js';
 import {
   getMembers, getSessions, ensureSession, getPayments, savePayment,
@@ -129,6 +129,14 @@ export function renderPayment(container, options = {}) {
     }, 'CSV شهریه'),
   ]));
 
+  if (paidCount) container.append(el('button', { type: 'button', class: 'btn btn--ghost btn--block mt-3', onclick: async () => {
+    const ok = await confirmDialog({ title: 'بازگردانی گروهی', text: `${toPersianDigits(paidCount)} پرداخت به صف پرداخت‌نشده برگردد؟`, confirmText: 'بازگردانی همه' });
+    if (!ok) return;
+    payments.filter((p) => p.paid).forEach((p) => savePayment({ sessionId: session.id, memberId: p.memberId, paid: false }));
+    toast(`${toPersianDigits(paidCount)} مورد به صف پرداخت‌نشده برگشت.`, 'success');
+    rerender({ ...options, date });
+  } }, 'بازگردانی همه به صف پرداخت‌نشده'));
+
   // Rows
   const list = el('ul', { class: 'list mt-4' });
   members.forEach((m) => list.append(renderPaymentRow(m, payments.find((p) => p.memberId === m.id), session, date, unpaid.length > 0, options)));
@@ -177,7 +185,7 @@ function openPaymentForm(member, session, date, options) {
   const noteInput = el('input', {
     class: 'input', type: 'text', dir: 'auto',
     value: existing?.note || '',
-    placeholder: 'مثلاً عکس فیش در واتساپ',
+    placeholder: 'مثلاً عکس فیش در واتساپ',
     'aria-label': 'یادداشت فیش',
   });
 

@@ -52,6 +52,7 @@ export function renderDoorMode(options = {}) {
       type: 'button', class: 'btn btn--secondary btn--block',
       onclick: () => markAllPresent(),
     }, [icon('check'), 'همه حاضرند']),
+    el('button', { type: 'button', class: 'btn btn--ghost btn--block', onclick: () => returnAllRound2() }, 'بازگردانی همه به صف پیگیری'),
     el('button', {
       type: 'button', class: 'btn btn--primary btn--lg btn--block',
       onclick: () => {
@@ -88,6 +89,17 @@ export function renderDoorMode(options = {}) {
     pending.forEach((m) => setAttendance(sessionId, 2, m.id, { status: 'present' }));
     toast(`${toPersianDigits(pending.length)} نفر حاضر ثبت شدند.`, 'success');
     if (navigator.vibrate) { try { navigator.vibrate(35); } catch { /* ignore */ } }
+    renderList();
+  }
+
+  async function returnAllRound2() {
+    const session = getSession(sessionId);
+    const completed = Object.keys(session?.slots?.['2'] || {});
+    if (!completed.length) { toast('مورد تکمیل‌شده‌ای برای بازگردانی نیست.', 'info'); return; }
+    const ok = await confirmDialog({ title: 'بازگردانی گروهی', text: `${toPersianDigits(completed.length)} مورد به صف پیگیری برگردد؟`, confirmText: 'بازگردانی همه' });
+    if (!ok) return;
+    completed.forEach((id) => setAttendance(sessionId, 2, id, null));
+    toast(`${toPersianDigits(completed.length)} مورد به صف پیگیری برگشت.`, 'success');
     renderList();
   }
 
@@ -188,7 +200,7 @@ export function renderDoorMode(options = {}) {
             setAttendance(sessionId, 2, member.id, entry);
           }
           if (navigator.vibrate) { try { navigator.vibrate(35); } catch { /* ignore */ } }
-          // Rebuild only this card instead of the whole list: at the door the
+          // Rebuild only this card instead of the whole list: at the door the
           // list can be long and a full re-render on every tap is wasted work.
           refreshCard(card, member);
           updateCount();

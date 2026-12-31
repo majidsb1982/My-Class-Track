@@ -73,8 +73,10 @@ async function runViewport(name, contextOptions) {
     await page.getByRole('button', { name: 'اعضا', exact: true }).click();
     await page.screenshot({ path: join(resultsDir, `${name}-members.png`) });
     await page.getByRole('button', { name: 'افزودن عضو', exact: true }).click();
-    await page.getByLabel('نام و نام خانوادگی').fill('آزمایش فارسی');
-    assert.equal(await page.getByLabel('نام و نام خانوادگی').inputValue(), 'آزمایش فارسی', 'Persian member name can be typed');
+    await page.getByLabel('نام', { exact: true }).fill('آزمایش');
+    await page.getByLabel('نام خانوادگی', { exact: true }).fill('فارسی');
+    assert.equal(await page.getByLabel('نام', { exact: true }).inputValue(), 'آزمایش', 'Persian first name can be typed');
+    assert.equal(await page.getByLabel('نام خانوادگی', { exact: true }).inputValue(), 'فارسی', 'Persian last name can be typed');
     await page.locator('.date-trigger').click();
     const birthYear = page.locator('.datepicker__year-input');
     await birthYear.fill('۱۳۶۰');

@@ -81,6 +81,12 @@ expect("Home startup does not programmatically focus main", app, /if \(focusMain
 expect("bulk member screen exposes select-all control", members, "انتخاب همه");
 expect("bulk member screen exposes clear-selection control", members, "پاک‌کردن انتخاب");
 expect("bulk member screen calls store action", members, /bulkUpdateMemberRoles\(ids, roles\)/);
+expect("member list supports six sort keys", members, /firstName.*lastName.*birth.*age.*birthMonth.*phone/);
+expect("member form separates first and last name", members, /label: 'نام خانوادگی'/);
+expect("WhatsApp action falls back to phone", members, /m\.whatsapp \|\| m\.phone/);
+expect("birthday year list spans the complete allowed range", ui, /const windowStart = isBirth \? MIN_YEAR/);
+expect("follow-up queues expose bulk return", readFileSync(resolve(ROOT, "src/pages/door.js"), "utf8"), /returnAllRound2/);
+expect("payment queue exposes bulk return", readFileSync(resolve(ROOT, "src/pages/payment.js"), "utf8"), /بازگردانی همه به صف پرداخت‌نشده/);
 expect("bulk role action enforces members permission", store, /export function bulkUpdateMemberRoles\(memberIds, roles\) \{[\s\S]*?requirePermission\('members'\)/);
 expect("preferences support System theme", prefs, /VALID_THEMES = \["light", "dark", "system"\]/);
 expect("preferences validate accent presets", prefs, /VALID_ACCENTS = \["violet", "blue", "teal", "rose"\]/);
@@ -142,7 +148,7 @@ expect("homework share text isolates user content", homework,
 expect("numeric controls align in LTR reading order", styles,
   /input\[type="tel"\],[\s\S]*?input\[type="time"\],[\s\S]*?input\[inputmode="numeric"\]\s*\{\s*direction:\s*ltr;\s*text-align:\s*start;/);
 expect("member cards wrap action controls on narrow screens", styles,
-  /@media\s*\(max-width:\s*480px\)\s*\{[\s\S]*?\.list-item--member\s*\{\s*flex-wrap:\s*wrap;\s*\}[\s\S]*?\.list-item--member \.list-item__body--avatar\s*\{\s*flex-basis:\s*100%;/);
+  /@media\s*\(max-width:\s*480px\)\s*\{[\s\S]*?\.list-item--member\s*\{\s*flex-wrap:\s*wrap;\s*\}[\s\S]*?\.list-item--member \.list-item__body--avatar\s*\{\s*flex-basis:\s*100%;/);
 expect("timer digits have no added letter spacing", styles,
   !/\.timer__time\s*\{[^}]*letter-spacing/s.test(styles));
 expect("layout CSS avoids physical left/right properties", styles,

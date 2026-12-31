@@ -11,7 +11,7 @@ import { requirePermission, recordAudit, getAuditLog, updateOperatorPermissions 
 /* ---------- Config ---------- */
 
 const ROOT_KEY = 'mct:data';
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 /** Application roles a member can hold. */
 export const ROLES = {
@@ -99,7 +99,10 @@ function migrate(input) {
   out.members = out.members.map((m) => ({
     id: m.id || makeId('m'),
     name: typeof m.name === 'string' ? m.name : '',
+    firstName: typeof m.firstName === 'string' ? m.firstName : splitLegacyName(m.name).firstName,
+    lastName: typeof m.lastName === 'string' ? m.lastName : splitLegacyName(m.name).lastName,
     phone: typeof m.phone === 'string' ? m.phone : '',
+    whatsapp: typeof m.whatsapp === 'string' ? m.whatsapp : '',
     phone2: typeof m.phone2 === 'string' ? m.phone2 : '',
     address: typeof m.address === 'string' ? m.address : '',
     // Avatars are small data-URLs; drop anything that is not one so a corrupt
@@ -143,6 +146,11 @@ function migrate(input) {
 }
 
 /** Normalise a birth record from trusted old data, dropping impossible dates. */
+function splitLegacyName(value) {
+  const parts = String(value || '').trim().split(/\s+/).filter(Boolean);
+  return { firstName: parts.shift() || '', lastName: parts.join(' ') };
+}
+
 function sanitizeBirth(value) {
   if (!value || typeof value !== 'object') return null;
   const jy = Number(value.jy);
@@ -320,8 +328,11 @@ export function saveMember(input) {
 
   const member = {
     id: input.id || makeId('m'),
-    name: String(input.name).trim(),
+    name: [String(input.firstName || '').trim(), String(input.lastName || '').trim()].filter(Boolean).join(' ') || String(input.name || '').trim(),
+    firstName: String(input.firstName || splitLegacyName(input.name).firstName).trim(),
+    lastName: String(input.lastName || splitLegacyName(input.name).lastName).trim(),
     phone: normalizePhone(input.phone),
+    whatsapp: normalizePhone(input.whatsapp),
     phone2: normalizePhone(input.phone2),
     address: String(input.address || '').trim(),
     avatar: isDataImage(input.avatar) ? input.avatar : '',

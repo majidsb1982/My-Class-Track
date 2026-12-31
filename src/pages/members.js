@@ -18,6 +18,8 @@ import { membersCsv, downloadCsv } from '../reports.js';
 import { formatJalali, jalaliWeekdayName, todayJalali, toPersianDigits } from '../jalali.js';
 
 let searchTerm = '';
+let sortKey = 'firstName';
+let sortDirection = 'asc';
 const selectedMemberIds = new Set();
 
 /** Render the members page into the given container. */
@@ -52,7 +54,11 @@ export function renderMembers(container) {
     searchTerm = searchInput.value.trim();
     rerenderList();
   });
-  container.append(el('div', { class: 'field' }, [searchInput]));
+  const sortSelect = el('select', { class: 'select', 'aria-label': 'مرتب‌سازی اعضا' });
+  [['firstName','نام'],['lastName','نام خانوادگی'],['birth','تاریخ تولد'],['age','سن'],['birthMonth','ماه تولد'],['phone','شماره تماس']].forEach(([value,label]) => { const option = el('option', { value }, label); if (value === sortKey) option.selected = true; sortSelect.append(option); });
+  sortSelect.addEventListener('change', () => { sortKey = sortSelect.value; renderList(listWrap); });
+  const direction = el('button', { type: 'button', class: 'btn btn--secondary btn--sm', 'aria-label': 'تغییر جهت مرتب‌سازی', onclick: () => { sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; direction.textContent = sortDirection === 'asc' ? 'صعودی' : 'نزولی'; renderList(listWrap); } }, sortDirection === 'asc' ? 'صعودی' : 'نزولی');
+  container.append(el('div', { class: 'field' }, [searchInput, sortSelect, direction]));
 
   const listWrap = el('div', {});
   container.append(listWrap);
@@ -159,14 +165,19 @@ function renderList(wrap) {
     return m.name.toLowerCase().includes(term) || (m.phone || '').includes(term);
   });
 
-  renderBulkControls(wrap, filtered);
-  if (!filtered.length) {
+  const sorted = [...filtered].sort((a, b) => {
+    const x = a.birth || {}; const y = b.birth || {};
+    const values = { firstName: (a.firstName || a.name).localeCompare(b.firstName || b.name, 'fa'), lastName: (a.lastName || '').localeCompare(b.lastName || '', 'fa'), birth: (x.jy || 0) - (y.jy || 0) || (x.jm || 0) - (y.jm || 0) || (x.jd || 0) - (y.jd || 0), age: (y.jy || 9999) - (x.jy || 9999), birthMonth: (x.jm || 99) - (y.jm || 99), phone: (a.phone || '').localeCompare(b.phone || '') };
+    const result = values[sortKey] ?? 0; return sortDirection === 'asc' ? result : -result;
+  });
+  renderBulkControls(wrap, sorted);
+  if (!sorted.length) {
     wrap.append(el('p', { class: 'muted center mt-4' }, 'عضوی با این عبارت پیدا نشد.'));
     return;
   }
 
   const list = el('ul', { class: 'list' });
-  filtered.forEach((m) => list.append(renderMemberItem(m)));
+  sorted.forEach((m) => list.append(renderMemberItem(m)));
   wrap.append(list);
 
   const archived = all.filter((m) => m.active === false);
@@ -184,7 +195,7 @@ function renderList(wrap) {
 function renderBulkControls(wrap, visibleMembers) {
   const visibleIds = visibleMembers.map((member) => member.id);
   const roleInputs = checkboxChips(
-    ROLE_KEYS.map((key) => ({ key, label: ROLES[key].label })),
+    ROLE_KEYS.map((key) => ({ key, label: ROLES[key].label })),
     [],
   );
   const count = el('p', { class: 'bulk-member-count', 'aria-live': 'polite' },
@@ -254,6 +265,7 @@ function renderMemberItem(m, archived = false) {
 
   const metaBits = [];
   if (m.phone) metaBits.push(m.phone);
+  if (m.whatsapp) metaBits.push(`واتساپ: ${m.whatsapp}`);
   if (m.phone2) metaBits.push(`شماره دوم: ${m.phone2}`);
   if (m.address) metaBits.push(m.address);
   if (m.birth) {
@@ -283,6 +295,9 @@ function renderMemberItem(m, archived = false) {
 
   const actions = el('div', { class: 'list-item__actions' }, [
       selectInput ? el('label', { class: 'member-select' }, [selectInput, el('span', {}, 'انتخاب')]) : null,
+      (m.whatsapp || m.phone)
+        ? el('a', { class: 'icon-btn', target: '_blank', rel: 'noopener noreferrer', href: `https://wa.me/${String(m.whatsapp || m.phone).replace(/[^0-9]/g, '').replace(/^0/, '98')}`, 'aria-label': `ارسال واتساپ به ${m.name}` }, icon('message-circle'))
+        : null,
       m.phone
         ? el('a', {
           class: 'icon-btn', href: `tel:${m.phone}`,
@@ -329,10 +344,9 @@ async function askArchive(m) {
 
 function openMemberForm(member) {
   const isEdit = !!member;
-  const nameField = textField({
-    label: 'نام و نام خانوادگی', placeholder: 'مثال: علی رضایی',
-    value: member?.name || '',
-  });
+  const parts = member ? member.name.trim().split(/\s+/) : [];
+  const nameField = textField({ label: 'نام', placeholder: 'مثال: علی', value: member?.firstName || parts[0] || '' });
+  const lastNameField = textField({ label: 'نام خانوادگی', placeholder: 'مثال: رضایی', value: member?.lastName || parts.slice(1).join(' ') });
   const phoneField = textField({
     label: 'شماره تماس', type: 'tel', inputMode: 'tel',
     placeholder: '۰۹۱۲۳۴۵۶۷۸۹', value: member?.phone || '',
@@ -345,6 +359,7 @@ function openMemberForm(member) {
     if (owner) phoneField.setError(`این شماره قبلاً برای «\u2068${owner}\u2069» ثبت شده است.`);
   });
 
+  const whatsappField = textField({ label: 'شماره واتساپ (اختیاری)', type: 'tel', inputMode: 'tel', placeholder: 'در صورت تفاوت با شماره تماس', value: member?.whatsapp || '' });
   const phone2Field = textField({
     label: 'شماره دوم (اختیاری)', type: 'tel', inputMode: 'tel',
     placeholder: 'شماره پدر، مادر یا همراه', value: member?.phone2 || '',
@@ -357,14 +372,16 @@ function openMemberForm(member) {
 
   const avatarPicker = createAvatarPicker(member);
   // Live preview: as the name is typed the initials avatar updates with it.
-  nameField.input.addEventListener('input', () => avatarPicker.setName(nameField.getValue()));
+  const updateAvatarName = () => avatarPicker.setName(`${nameField.getValue()} ${lastNameField.getValue()}`.trim());
+  nameField.input.addEventListener('input', updateAvatarName);
+  lastNameField.input.addEventListener('input', updateAvatarName);
   const noteField = textAreaField({
     label: 'یادداشت', placeholder: 'نکته‌ای درباره این عضو…',
     value: member?.note || '',
   });
 
   const rolesChips = checkboxChips(
-    ROLE_KEYS.map((k) => ({ key: k, label: ROLES[k].label })),
+    ROLE_KEYS.map((k) => ({ key: k, label: ROLES[k].label })),
     member?.roles || [],
   );
 
@@ -380,7 +397,9 @@ function openMemberForm(member) {
   const body = el('div', {}, [
     avatarPicker.root,
     nameField.root,
+    lastNameField.root,
     phoneField.root,
+    whatsappField.root,
     phone2Field.root,
     addressField.root,
     el('div', { class: 'field' }, [
@@ -402,8 +421,11 @@ function openMemberForm(member) {
     onSubmit: () => {
       const input = {
         id: member?.id,
-        name: nameField.getValue(),
+        name: `${nameField.getValue()} ${lastNameField.getValue()}`.trim(),
+        firstName: nameField.getValue(),
+        lastName: lastNameField.getValue(),
         phone: phoneField.getValue(),
+        whatsapp: whatsappField.getValue(),
         phone2: phone2Field.getValue(),
         address: addressField.getValue(),
         avatar: avatarPicker.getValue(),
@@ -601,7 +623,7 @@ function showPeriodDetail(period) {
   });
 
   formModal({
-    title: `دوره ${start} تا ${end}`,
+    title: `دوره ${start} تا ${end}`,
     body: el('ul', { class: 'list' }, rows),
     submitLabel: 'بستن',
     cancelLabel: 'بستن',
