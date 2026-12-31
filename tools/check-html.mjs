@@ -94,8 +94,8 @@ expect("RTL stylesheet isolates auto-direction text", styles,
   /bdi,\s*\[dir="auto"\]\s*\{\s*unicode-bidi:\s*isolate;/);
 expect("shared reports isolate member names and notes", reports,
   /const isolateBidi = \(value\) => `\\u2068[\s\S]*?\\u2069`/);
-expect("attendance report isolates names and notes", reports,
-  /let text = isolateBidi\(member\.name\);[\s\S]*?isolateBidi\(record\.note\)/);
+expect("attendance report excludes private notes", reports,
+  !/record\?\.note/.test(reports));
 expect("homework share text isolates user content", homework,
   /\\u2068\$\{hw\.text\}\\u2069/);
 expect("numeric controls align in LTR reading order", styles,

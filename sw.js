@@ -4,7 +4,7 @@
    for the page shell. Cleans old caches on activate.
    ============================================================ */
 
-const VERSION = 'v1.6.1';
+const VERSION = 'v1.6.2';
 const CACHE = `mct-cache-${VERSION}`;
 
 const PRECACHE = [
@@ -16,6 +16,7 @@ const PRECACHE = [
   './src/app.js',
   './src/ui.js',
   './src/jalali.js',
+  './src/security.js',
   './src/store.js',
   './src/prefs.js',
   './src/timer.js',

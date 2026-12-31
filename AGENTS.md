@@ -77,7 +77,8 @@
 - src/styles.css  (Design System + استایل‌ها + استایل چاپ)
 - src/jalali.js  (تبدیل تقویم شمسی — مستقل و بدون وابستگی)
 - src/prefs.js  (تنظیمات کاربر: تم، اندازه فونت — تنها نویسنده `mct:prefs`)
-- src/store.js  (لایه داده — تنها نقطه تماس با localStorage)
+- src/store.js  (لایه دادهٔ کسب‌وکار — تنها نویسندهٔ `mct:data`)
+- src/security.js (هویت اپراتور و ممیزی محلی — تنها نویسندهٔ `mct:operators` و `mct:audit`)
 - src/ui.js  (کامپوننت‌ها و رندر)
 - src/reports.js  (گزارش حامی، CSV، کپی/اشتراک/چاپ)
 - src/timer.js  (تایمر پشت در و آلارم)
@@ -100,7 +101,7 @@
 
 ### لایه داده (store.js)
 
-- ذخیره در localStorage با یک کلید ریشه (مثلاً mct:data).
+- دادهٔ کسب‌وکار در `mct:data`، هویت در `mct:operators` و ممیزی در `mct:audit` ذخیره می‌شوند؛ نشست فعال در حافظهٔ صفحه است.
 - نسخه‌بندی اسکیما + تابع مهاجرت امن: اگر نسخه داده قدیمی بود، بدون از دست رفتن اطلاعات ارتقا بده.
 - هر تغییر داده: ذخیره + رویداد (event) برای رندر مجدد صفحات.
 - کاراکترهای کاربر هرگز مستقیم در innerHTML تزریق نمی‌شوند (XSS ممنوع) — از ساخت DOM یا escape استفاده کن.
@@ -331,3 +332,14 @@
 7. راهنمای نصب، اجرا و انتشار (شامل فعال‌سازی Pages).
 8. Roadmap پیشنهادی نسخه‌های بعدی (iOS، اعلان‌های زمان‌بندی‌شده، همگام‌سازی بین اعضا).
 9. محدودیت‌ها و نکاتی که کاربر باید بداند (مثلاً داده فقط روی همان دستگاه است؛ پشتیبان JSON را مرتب بگیرد).
+
+## 10. Phase execution and local security rules
+
+- Maintain exactly **one active PR per phase**. Do not create daily continuation PRs or documentation-only PRs; include required documentation with the phase's product changes.
+- Preserve modular Vanilla JavaScript, HTML and CSS. Do not add runtime npm dependencies, frameworks, or a React migration.
+- Run every existing project check and all relevant regression tests locally before pushing. If the same test/CI failure occurs twice, stop and report its root cause; never bypass or weaken an assertion to obtain green.
+- `src/security.js` owns local operator identity, active sessions, capability permissions and sanitized audit history. Sessions expire on reload; PINs are stored only as PBKDF2-derived hashes and never appear in logs or exports.
+- Enforce permissions inside the mutation/action functions in `src/store.js`; hiding a UI control alone is not authorization.
+- Private notes, PINs, PIN hashes, salts and secrets must not enter audit history or exported backups. Operator accounts and sessions are never imported from backup files.
+- Member deactivation is soft and preserves stable identity/history; restoration reactivates the same ID. Never allow deactivation of the last active Manager.
+- `MCT` and `Mctgem` are read-only reference repositories: do not create branches, commits, pushes or PRs there.

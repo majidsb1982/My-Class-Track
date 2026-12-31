@@ -10,8 +10,10 @@ import { getSchedule, saveScheduleEntry, deleteScheduleEntry, getSessions, expor
 import { WEEKDAY_NAMES, toPersianDigits, formatTime, formatJalali, todayJalali } from '../jalali.js';
 import { getTheme, getFontSize, setPrefs, applyTheme, applyFontSize } from '../prefs.js';
 import { paymentsCsv, downloadCsv, openReport, fileStamp } from '../reports.js';
+import { getSession, listOperators, createOperator, PERMISSIONS, getAuditLog, logout } from '../security.js';
+import { updateOperatorPermissions, deactivateOperator } from '../store.js';
 
-const APP_VERSION = 'v1.6.1';
+const APP_VERSION = 'v1.6.2';
 
 /** Render the settings page into the given container. */
 export function renderSettings(container) {
@@ -21,6 +23,7 @@ export function renderSettings(container) {
   container.append(renderReportsCard());
   container.append(renderAppearanceCard());
   container.append(renderDataCard());
+  container.append(renderIdentityCard());
   container.append(renderAboutCard());
 }
 
@@ -259,7 +262,7 @@ function renderDataCard() {
   const card = el('section', { class: 'card' }, []);
   card.append(el('h3', { class: 'card__title' }, [icon('payment'), 'پشتیبان‌گیری و بازیابی']));
   card.append(el('p', { class: 'muted' },
-    'داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. پیش از پاک کردن حافظه مرورگر یا تعویض گوشی، حتماً یک فایل پشتیبان بگیرید.'));
+    'داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. پیش از پاک کردن حافظه مرورگر یا تعویض گوشی، حتماً یک فایل پشتیبان بگیرید. یادداشت‌های خصوصی و اطلاعات حساب اپراتورها در فایل پشتیبان قرار نمی‌گیرند.'));
 
   const fileInput = el('input', {
     type: 'file', accept: 'application/json,.json', class: 'visually-hidden',
@@ -287,6 +290,7 @@ function renderDataCard() {
 
 function exportBackup() {
   const data = exportData();
+  if (data.error) { toast('برای دریافت پشتیبان مجوز لازم را ندارید.', 'error'); return; }
   const t = todayJalali();
   const stamp = `${t.jy}-${String(t.jm).padStart(2, '0')}-${String(t.jd).padStart(2, '0')}`;
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -351,8 +355,43 @@ async function clearEverything() {
   });
   if (!second) return;
 
-  clearAll();
-  toast('همه داده‌ها پاک شد.', 'success');
+  const cleared = clearAll();
+  toast(cleared ? 'همه داده‌ها پاک شد.' : 'پاک‌سازی مجاز نبود یا ذخیره‌سازی انجام نشد.', cleared ? 'success' : 'error');
+}
+
+/* ---------- Local identity and permissions ---------- */
+function renderIdentityCard() {
+  const card = el('section', { class: 'card' }); const session = getSession();
+  card.append(el('h3', { class: 'card__title' }, [icon('shield-check'), 'هویت و دسترسی محلی']));
+  card.append(el('p', { class: 'muted' }, `نشست فعال: ${session?.operatorName || '—'} (${session?.role === 'manager' ? 'مدیر' : 'اپراتور'})`));
+  if (session?.role === 'manager') card.append(el('button', { type: 'button', class: 'btn btn--secondary btn--block', onclick: async () => {
+    const name = window.prompt('نام اپراتور جدید:'); if (name === null) return;
+    const pin = window.prompt('رمز عددی ۴ تا ۱۲ رقمی:'); if (pin === null) return;
+    const ok = await createOperator(name, pin, []); toast(ok ? 'اپراتور ایجاد شد؛ مجوزها را انتخاب کنید.' : 'ایجاد اپراتور ناموفق بود.', ok ? 'success' : 'error'); rerender();
+  } }, 'افزودن اپراتور'));
+  const list = el('div', { class: 'mt-3' });
+  listOperators().filter((op) => op.active).forEach((op) => {
+    const row = el('div', { class: 'card mt-2' }); row.append(el('strong', {}, op.name), el('p', { class: 'muted' }, op.role === 'manager' ? 'مدیر اصلی' : 'مجوزهای اپراتور'));
+    if (op.role !== 'manager' && session?.role === 'manager') {
+      PERMISSIONS.forEach((permission) => {
+        const label = ({ attendance: 'حضور', payment: 'شهریه', homework: 'تکالیف', members: 'اعضا', events: 'برنامه‌ها', reminders: 'یادآورها', settings: 'تنظیمات', backup: 'پشتیبان‌گیری' })[permission];
+        const check = el('input', { type: 'checkbox', checked: op.permissions.includes(permission), 'aria-label': label });
+        check.addEventListener('change', () => { const next = check.checked ? [...op.permissions, permission] : op.permissions.filter((item) => item !== permission); if (!updateOperatorPermissions(op.id, next)) { check.checked = !check.checked; toast('تغییر مجوز مجاز نیست.', 'error'); } });
+        row.append(el('label', { class: 'field field--inline' }, [check, ` ${label}`]));
+      });
+      row.append(el('button', { type: 'button', class: 'btn btn--danger btn--small mt-2', onclick: () => { if (confirm('این اپراتور غیرفعال شود؟')) { deactivateOperator(op.id); rerender(); } } }, 'غیرفعال‌سازی'));
+    }
+    list.append(row);
+  });
+  card.append(list);
+  if (session?.role === 'manager') {
+    const audit = el('div', { class: 'mt-3' }, [el('h4', {}, 'تاریخچه مدیریتی')]);
+    getAuditLog().slice(-25).reverse().forEach((entry) => audit.append(el('p', { class: 'list-item__meta' }, `${new Date(entry.at).toLocaleString('fa-IR')} — ${entry.operatorName} — ${entry.action}`)));
+    if (getAuditLog().length === 0) audit.append(el('p', { class: 'muted' }, 'هنوز رویدادی ثبت نشده است.'));
+    card.append(audit);
+  }
+  card.append(el('button', { type: 'button', class: 'btn btn--secondary btn--block mt-3', onclick: () => { logout(); window.location.reload(); } }, 'خروج از نشست'));
+  return card;
 }
 
 /* ---------- About ---------- */
