@@ -121,6 +121,7 @@ async function runViewport(name, contextOptions) {
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'light',
       { timeout: 5000 });
 
+    await page.getByRole('button', { name: 'اعضا', exact: true }).click();
     const search = page.getByRole('searchbox', { name: 'جستجوی اعضا' });
     await search.focus();
     assert.equal(await search.evaluate((node) => document.activeElement === node), true,
