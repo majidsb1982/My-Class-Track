@@ -76,7 +76,6 @@ async function runViewport(name, contextOptions) {
     assert.equal(await page.locator('.datepicker__year-input').inputValue(), '۱۳۶۰',
       'birth date picker accepts older Jalali year 1360');
     await page.locator('.dialog--form').getByRole('button', { name: 'انصراف' }).click();
-    await page.locator('.dialog--form').getByRole('button', { name: 'انصراف' }).click();
 
     const ids = await page.evaluate(async () => {
       const store = await import('/src/store.js');
