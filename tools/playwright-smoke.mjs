@@ -100,7 +100,7 @@ async function runViewport(name, contextOptions) {
       'explicit user focus on search input remains supported');
     await page.getByRole('button', { name: 'خانه' }).click();
     const afterHome = await page.evaluate(() => ({
-      home: !!document.querySelector('.empty-state__title'),
+      home: document.querySelector('.page-title')?.textContent.trim() === 'خانه',
       editableFocus: !!document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'),
     }));
     assert.equal(afterHome.home, true, 'Home welcome screen returns');
