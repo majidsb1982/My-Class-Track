@@ -3,14 +3,8 @@
    Vanilla CSS. RTL-first. Mobile-first. Dark & Light.
    ============================================================ */
 
-/* ---------- Font (CDN with full system fallback) ---------- */
-@font-face {
-  font-family: "Vazirmatn";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/fonts/webfonts/Vazirmatn%5Bwght%5D.woff2") format("woff2-variations");
-}
+/* ---------- Offline-first Persian typography ---------- */
+/* Prefer locally installed Persian-capable fonts; no remote font requests. */
 
 /* ---------- Tokens ---------- */
 :root {
@@ -19,7 +13,7 @@
   /* Palette */
   --color-primary: #5b5bd6;
   --color-primary-strong: #4a4ac4;
-  --color-primary-soft: #ecff;
+  --color-primary-soft: #ececff;
   --color-on-primary: #ffffff;
 
   --color-bg: #f4f5fb;
@@ -64,7 +58,7 @@
   --shadow-lg: 0 18px 48px rgba(23, 25, 51, 0.18);
 
   /* Typography */
-  --font-family: "Vazirmatn", "Segoe UI", "Tahoma", "Iranian Sans", system-ui, -apple-system, sans-serif;
+  --font-family: Tahoma, "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-size-base: 16px;
   --font-scale: 1;
   --line-tight: 1.35;
@@ -78,7 +72,7 @@
   /* Layout */
   --nav-height: 68px;
   --header-height: 60px;
-  --touch-min: 44px;
+  --touch-min: 46px;
   --content-max: 720px;
 
   /* Glass surfaces — used only on floating layers (header, nav, overlays),
@@ -123,6 +117,15 @@
   --glass-bg: rgba(22, 24, 44, 0.72);
   --glass-border: rgba(255, 255, 255, 0.08);
 }
+
+
+/* Accent presets retain readable foreground/background pairs in both themes. */
+:root[data-accent="violet"] { --accent-light:#5b5bd6; --accent-light-strong:#4848b8; --accent-light-soft:#ececff; --accent-light-ink:#fff; --accent-dark:#a5a5ff; --accent-dark-strong:#c0c0ff; --accent-dark-soft:#30305b; --accent-dark-ink:#15152a; }
+:root[data-accent="blue"] { --accent-light:#1769aa; --accent-light-strong:#125486; --accent-light-soft:#e5f2ff; --accent-light-ink:#fff; --accent-dark:#78bdff; --accent-dark-strong:#a1d0ff; --accent-dark-soft:#183653; --accent-dark-ink:#102235; }
+:root[data-accent="teal"] { --accent-light:#087e78; --accent-light-strong:#06645f; --accent-light-soft:#e0f6f3; --accent-light-ink:#fff; --accent-dark:#65d6ca; --accent-dark-strong:#91e8df; --accent-dark-soft:#173d3b; --accent-dark-ink:#102927; }
+:root[data-accent="rose"] { --accent-light:#b12f63; --accent-light-strong:#90244f; --accent-light-soft:#fbe8f0; --accent-light-ink:#fff; --accent-dark:#ff8fba; --accent-dark-strong:#ffb0ce; --accent-dark-soft:#4b2638; --accent-dark-ink:#301724; }
+:root[data-accent] { --color-primary:var(--accent-light); --color-primary-strong:var(--accent-light-strong); --color-primary-soft:var(--accent-light-soft); --color-on-primary:var(--accent-light-ink); }
+:root[data-theme="dark"][data-accent] { --color-primary:var(--accent-dark); --color-primary-strong:var(--accent-dark-strong); --color-primary-soft:var(--accent-dark-soft); --color-on-primary:var(--accent-dark-ink); }
 
 /* Font size preference */
 :root[data-fontsize="small"] { --font-scale: 0.9; }
@@ -212,8 +215,8 @@ a:hover { text-decoration: underline; }
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  height: var(--header-height);
-  padding: 0 var(--space-4);
+  min-height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) var(--space-4) 0;
   /* Glass on a floating layer only — body text never sits on a blur, so its
      contrast stays predictable. */
   background: var(--glass-bg);
@@ -269,7 +272,7 @@ input[inputmode="numeric"] {
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4) calc(var(--nav-height) + var(--space-6));
+  padding: var(--space-5) var(--space-4) calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + var(--space-6));
   outline: none;
 }
 
@@ -610,7 +613,7 @@ input[inputmode="numeric"] {
 .period-row__name { font-weight: 700; margin-bottom: var(--space-2); }
 
 /* ---------- Form dialog ---------- */
-.dialog--form { max-height: 88dvh; overflow-y: auto; }
+.dialog--form { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px); overflow-y: auto; overscroll-behavior: contain; }
 .dialog__form { display: block; }
 .dialog__form .dialog__actions { margin-top: var(--space-5); }
 
@@ -730,7 +733,9 @@ input[inputmode="numeric"] {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: var(--space-4);
+  padding: max(var(--space-3), env(safe-area-inset-top, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px)) max(var(--space-3), env(safe-area-inset-bottom, 0px)) max(var(--space-3), env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: fadeIn var(--dur-fast) var(--ease) both;
 }
 @media (min-width: 560px) {
@@ -741,6 +746,9 @@ input[inputmode="numeric"] {
 .dialog {
   width: 100%;
   max-width: 440px;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--color-surface);
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border);
@@ -1753,3 +1761,22 @@ body {
 
 /* Larger tap targets when the user has asked for bigger text. */
 :root[data-fontsize="large"] .nav-link { min-height: 52px; }
+
+
+/* Phase 3: narrow screens, safe areas and consistent touch affordances. */
+button, .nav-link, .filter-chip, .segmented__item, .date-trigger, summary { touch-action: manipulation; }
+.segmented__item, .btn--sm, .filter-chip { min-height: var(--touch-min); }
+.app-header { padding-inline-start: max(var(--space-4), env(safe-area-inset-left, 0px)); padding-inline-end: max(var(--space-4), env(safe-area-inset-right, 0px)); }
+@media (max-width: 380px) {
+  .app-main { padding-inline: var(--space-3); }
+  .card { padding: var(--space-4); }
+  .dialog { padding: var(--space-4); border-radius: var(--radius-lg); }
+  .dialog__actions { flex-wrap: wrap; }
+  .dialog__actions .btn { min-width: min(100%, 120px); }
+  .field-row { grid-template-columns: minmax(0, 1fr); }
+  .app-title__text { font-size: 0.9rem; }
+}
+@media (max-height: 520px) {
+  .dialog-backdrop { align-items: flex-start; }
+  .dialog { max-height: calc(100dvh - 16px); }
+}
