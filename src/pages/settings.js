@@ -10,7 +10,7 @@ import { getSchedule, saveScheduleEntry, deleteScheduleEntry, getSessions, expor
 import { WEEKDAY_NAMES, toPersianDigits, formatTime, formatJalali, todayJalali } from '../jalali.js';
 import { getTheme, getFontSize, getAccentColor, setPrefs, applyTheme, applyAccentColor, applyFontSize } from '../prefs.js';
 import { paymentsCsv, downloadCsv, openReport, fileStamp } from '../reports.js';
-import { getSession, listOperators, createOperator, PERMISSIONS, getAuditLog, logout } from '../security.js';
+import { getSession, hasManager, initializeManager, listOperators, createOperator, PERMISSIONS, getAuditLog, logout } from '../security.js';
 import { updateOperatorPermissions, deactivateOperator } from '../store.js';
 
 const APP_VERSION = 'v1.6.2';
@@ -379,6 +379,19 @@ async function clearEverything() {
 function renderIdentityCard() {
   const card = el('section', { class: 'card' }); const session = getSession();
   card.append(el('h3', { class: 'card__title' }, [icon('shield-check'), 'هویت و دسترسی محلی']));
+  if (!hasManager()) {
+    card.append(el('p', { class: 'muted' }, 'حالت تک‌کاربره فعال است؛ ورود و مجوزهای چندکاربره خاموش هستند.'));
+    card.append(el('button', { type: 'button', class: 'btn btn--secondary btn--block', onclick: async () => {
+      const name = window.prompt('نام مدیر:'); if (name === null) return;
+      const pin = window.prompt('رمز عددی ۴ تا ۱۲ رقمی برای فعال‌سازی امنیت:'); if (pin === null) return;
+      const confirmPin = window.prompt('رمز را دوباره وارد کنید:');
+      if (pin !== confirmPin) { toast('رمزها یکسان نیستند.', 'error'); return; }
+      const ok = await initializeManager(name, pin);
+      toast(ok ? 'امنیت و ورود مدیر فعال شد.' : 'فعال‌سازی امنیت ناموفق بود.', ok ? 'success' : 'error');
+      if (ok) window.location.reload();
+    } }, 'فعال‌سازی ورود با رمز مدیر'));
+    return card;
+  }
   card.append(el('p', { class: 'muted' }, `نشست فعال: ${session?.operatorName || '—'} (${session?.role === 'manager' ? 'مدیر' : 'اپراتور'})`));
   if (session?.role === 'manager') card.append(el('button', { type: 'button', class: 'btn btn--secondary btn--block', onclick: async () => {
     const name = window.prompt('نام اپراتور جدید:'); if (name === null) return;
@@ -406,7 +419,7 @@ function renderIdentityCard() {
     if (getAuditLog().length === 0) audit.append(el('p', { class: 'muted' }, 'هنوز رویدادی ثبت نشده است.'));
     card.append(audit);
   }
-  card.append(el('button', { type: 'button', class: 'btn btn--secondary btn--block mt-3', onclick: () => { logout(); window.location.reload(); } }, 'خروج از نشست'));
+  if (session) card.append(el('button', { type: 'button', class: 'btn btn--secondary btn--block mt-3', onclick: () => { logout(); window.location.reload(); } }, 'خروج از نشست'));
   return card;
 }
 
